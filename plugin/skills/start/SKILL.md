@@ -1,0 +1,27 @@
+---
+name: start
+description: >
+  Sets up Van Tassel, hiring that lives in Claude: the team, the first job, where people apply, and any candidates
+  already in Greenhouse, Lever, Ashby, Workable, a spreadsheet or an inbox. Use when the user says "set up Van Tassel",
+  "help me hire", "replace Greenhouse", "I need an ATS", "import my candidates", or has no hiring folder yet.
+---
+
+# Start
+
+Get from nothing to one open job with its applicants in it. Ask as little as you can.
+
+`H` in every skill here means `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/hire.py" --dir <the folder with hiring.json>`. Lines that begin STOP are refusals: nothing was saved, and the line says what to do. `--by <name>` says who on the team is acting; use the person you are talking to.
+
+1. **Where it lives.** A folder that stays: one the user has connected or is working in, in a subfolder called `hiring`. If a `hiring.json` is already there, use it.
+   Nowhere lasting? Say plainly that this disappears with the conversation, and that connecting a folder fixes it. Never put it in a public repository or a folder the whole company can open: it holds people's resumes.
+2. **The team.** The user, and anyone who interviews. Take names and addresses from what you can see, and confirm in one line.
+   `H init --name "Copper Ridge Haulage" --team "Dana Whitlock <dana@copperridge.com>" --team "..." --apply jobs@copperridge.com --website https://copperridge.com --timezone America/New_York`
+   `--apply` is where applications go: an address, or the https link of a form (Tally, Google Forms) if they have one.
+   `--keep` is how many months to keep closed applications. 12 suits most US employers; use 48 if they hire in California. Elsewhere, ask what their lawyer or privacy notice says. It isn't legal advice, and say so once.
+3. **The first job.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/jobs/SKILL.md`.
+4. **People who already applied.**
+   - *An export from another system, or a spreadsheet:* `H import file.csv` shows how it read the file and saves nothing. Show the user what it would do, then run it again with `--save`. Greenhouse's essential candidate report comes by email as a spreadsheet, at most 1,000 applications each, without resumes, notes or scorecards. If it is an old .xls, save it as .xlsx or CSV first. Tell them to download the resumes and anything they must keep before they cancel.
+   - *An inbox:* if a mail connector is there, follow the candidates skill.
+5. **Show it.** `H today`, then `H view hiring.html` and share the page as something only they can open. Lead with who has been waiting longest.
+
+Then say what to try next in one line: "Paste a resume, or say 'who is waiting on me?' any morning."

@@ -1,0 +1,6 @@
+{
+  "name": "van-tassel",
+  "owner": {"name": "Mark Lerner"},
+  "description": "Hiring that lives in Claude. It finds the evidence. You decide.",
+  "plugins": [{"name": "van-tassel", "source": "./plugin", "description": "Hiring that lives in Claude. Jobs, a careers page, applications read against what the job needs, interview kits, scorecards and offers. Free."}]
+}
