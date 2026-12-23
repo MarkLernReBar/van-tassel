@@ -21,7 +21,7 @@ Get from nothing to one open job with its applicants in it. Ask as little as you
 3. **The first job.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/jobs/SKILL.md`.
 4. **People who already applied.**
    - *An export from another system, or a spreadsheet:* `H import file.csv` shows how it read the file and saves nothing. Show the user what it would do, then run it again with `--save`. Greenhouse's essential candidate report comes by email as a spreadsheet, at most 1,000 applications each, without resumes, notes or scorecards. If it is an old .xls, save it as .xlsx or CSV first. Tell them to download the resumes and anything they must keep before they cancel.
-   - *An inbox:* if a mail connector is there, follow the candidates skill.
+   - *An inbox:* if a mail connector is there, follow "From an inbox" in the candidates skill.
 5. **Show it.** `H today`, then `H view hiring.html` and share the page as something only they can open. Lead with who has been waiting longest.
 
 Then say what to try next in one line: "Paste a resume, or say 'who is waiting on me?' any morning."

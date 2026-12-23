@@ -18,7 +18,7 @@ description: >
 
 ## Telling candidates about AI
 
-The careers page carries a plain notice, `notice` in `H config`: an assistant keeps track and finds the relevant parts, and people decide. Keep it true. If someone asks for their application to be handled without AI, do: `H by-hand <name>`, and a person reads it.
+The careers page carries a plain notice, `notice` in `H config`: an assistant keeps track and finds the relevant parts, and people decide. Keep it true. The inbox catches most requests for no AI in a message or cover letter, not all: tell the user to pass on any it missed. If someone asks for their application to be handled without AI, do: `H by-hand <name>`, and a person reads it.
 
 Rules differ and are changing. New York City, Illinois, California, Colorado, Connecticut and the EU have rules on software in hiring, some about notice, some about audits, and several turn on whether it scores, ranks or decides. That is one reason this doesn't. It lowers the risk and doesn't remove it. **Look up the current rule where they hire before answering**, link the source, and send anything close to a lawyer.
 
