@@ -92,14 +92,16 @@ function read(){
 const words=s=>(String(s||'').match(/[\p{L}\p{N}]+/gu)||[]).length;
 function wrong(k){ // [[error field, words]], in page order
   const out=[],off=t=>{for(const[kind,p]of team.off||[]){let m;try{m=new RegExp(p,'i').exec(String(t||'').replace(/’/g,"'"))}catch{continue}if(m)return[kind,m[0].trim()]}};
+  const never=t=>{try{return new RegExp(team.never||'(?!)','i').exec(String(t||'').replace(/’/g,"'"))}catch{return null}};
   let flag=false;
   k.musts.forEach((m,n)=>{const r=D.ratings[m.key]||{},b=off(r.why);
     if(!('score' in r))out.push(['e'+n,'Pick a number, or say it didn’t come up.']);
     else if(r.score&&words(r.why)<4)out.push(['e'+n,'Say what they did or said. That is what makes the number worth anything later.']);
+    else if(never(r.why))out.push(['e'+n,`“${never(r.why)[0]}” can’t be kept. Write what they did or said about the work.`]);
     else if(b){flag=true;if(!$('ok').checked)out.push(['e'+n,`“${b[1]}” reads as ${b[0]}. Write what they did about the work, or take it out.`])}});
   if(!out.length&&!k.musts.some(m=>D.ratings[m.key].score))out.push(['ec','Nothing has a number yet. If the interview didn’t happen, tell whoever booked it.']);
   if(!D.call)out.push(['ec','Yes or no: would you hire them for this job?']);
-  const b=off(D.note);if(b){flag=true;if(!$('ok').checked)out.push(['ec',`“${b[1]}” reads as ${b[0]}. Take it out if it isn’t about the work.`])}
+  const b=off(D.note);if(never(D.note))out.push(['ec',`“${never(D.note)[0]}” can’t be kept. Take it out.`]);else if(b){flag=true;if(!$('ok').checked)out.push(['ec',`“${b[1]}” reads as ${b[0]}. Take it out if it isn’t about the work.`])}
   $('sure').hidden=!flag;return out;
 }
 function count(){const k=kits[open_];const n=k.musts.filter(m=>!('score' in (D.ratings[m.key]||{}))).length+(D.call?0:1);$('left').textContent=n?`${n} ${n==1?'answer':'answers'} to go`:'Ready to send'}

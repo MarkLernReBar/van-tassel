@@ -74,7 +74,7 @@ def wanted(H, b):
         k["ask"] = plan.get("ask") or []
         k["others"] = [f"{w['name']}: {', '.join(w['covers'])}" for w in b.of(x) if w["id"] != v["id"]]
         out[kit_id(v["id"])] = k
-    team = {"name": b.cfg["name"], "team": [{"id": t["id"], "name": t["name"]} for t in b.team.values()], "off": [[k, p] for k, p in papers.OFF.items()]}
+    team = {"name": b.cfg["name"], "team": [{"id": t["id"], "name": t["name"]} for t in b.team.values()], "off": [[k, p] for k, p in papers.OFF.items()], "never": papers.NEVER}
     return team, out
 
 

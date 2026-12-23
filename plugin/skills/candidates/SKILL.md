@@ -53,4 +53,4 @@ description: >
 
 They decide: `H move renata screen --by Dana`, or a no, through the decide skill. Work in the order people applied, and never turn down a batch on your own: show the list with a reason for each, and get a yes.
 
-`H show renata` is everything on one person, `H find "McLeod"` searches papers and notes, `H note renata "..."` keeps something. Leave out health, family, age, religion and where someone is from, even if they mentioned it.
+`H show renata` is everything on one person, `H find "McLeod"` searches papers and notes, `H note renata "..."` keeps something. Leave out health, family, age, religion, unions and where someone is from or lives, even as praise and even if they mentioned it. Don't guess anyone's sex or origin from a name.

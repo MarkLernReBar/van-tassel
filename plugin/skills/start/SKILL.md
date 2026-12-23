@@ -15,7 +15,7 @@ Get from nothing to one open job with its applicants in it. Ask as little as you
 1. **Where it lives.** A folder that stays: one the user has connected or is working in, in a subfolder called `hiring`. If a `hiring.json` is already there, use it.
    Nowhere lasting? Say plainly that this disappears with the conversation, and that connecting a folder fixes it. Never put it in a public repository or a folder the whole company can open: it holds people's resumes.
 2. **The team.** The user, and anyone who interviews. Take names and addresses from what you can see, and confirm in one line.
-   `H init --name "Copper Ridge Haulage" --team "Dana Whitlock <dana@copperridge.com>" --team "..." --apply jobs@copperridge.com --website https://copperridge.com --timezone America/New_York`
+   `H init --name "Copper Ridge Haulage" --team "Dana Whitlock <dana@copperridge.example>" --team "..." --apply jobs@copperridge.example --website https://copperridge.example --timezone America/New_York`
    `--apply` is where applications go: an address, or the https link of a form (Tally, Google Forms) if they have one.
    `--keep` is how many months to keep closed applications. 12 suits most US employers; use 48 if they hire in California. Elsewhere, ask what their lawyer or privacy notice says. It isn't legal advice, and say so once.
 3. **The first job.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/jobs/SKILL.md`.

@@ -62,9 +62,9 @@ class Demo(Base):
     def test_scorecards_stay_shut(self):
         secret = "what kills someone"
         self.no("still owe your own", "debrief", "imani", "--by", "marcus")
-        self.no("still owe your own", "debrief", "imani", "--by", "marcus", "--early")
+        self.no("still owe your own", "debrief", "imani", "--by", "marcus", "--early", "Leaving today")
         self.no("waiting for Marcus", "debrief", "imani", "--by", "dana")
-        self.assertIn(secret, self.H("debrief", "imani", "--by", "dana", "--early"))
+        self.assertIn(secret, self.H("debrief", "imani", "--by", "dana", "--early", "The offer lapses tonight"))
         for a in (("show", "imani"), ("kit", "imani-castellanos-leading-people"), ("today",), ("compare", "dispatch")):
             self.assertNotIn(secret, self.H(*a))
         p = os.path.join(self.t, "v.html")
@@ -171,11 +171,11 @@ class Small(Base):
 
     def test_a_no_is_about_the_job(self):
         for w in ("Too old for the pace here", "She is pregnant and we are busy", "Not a culture fit for us", "Her accent is hard to follow", "They are overqualified for this"):
-            self.no("Write what the person did", "close", "liv", "--as", "rejected", "--why", w, "--by", "ada")
-        self.no("needs a reason", "close", "liv", "--as", "rejected", "--by", "ada")
-        self.no("say a little more", "close", "liv", "--as", "rejected", "--why", "no", "--by", "ada")
+            self.no("(?i)write what the person did", "close", "liv", "--as", "rejected", "--why", w, "--by", "ada")
+        self.no("needs a reason", "close", "liv", "--as", "rejected", "--must", "bread", "--read-by", "ada", "--by", "ada")
+        self.no("say a little more", "close", "liv", "--as", "rejected", "--must", "bread", "--read-by", "ada", "--why", "no", "--by", "ada")
         self.no("nobody on the hiring team", "close", "liv", "--as", "rejected", "--why", "Has not baked for a shop", "--by", "Claude")
-        self.H("close", "liv", "--as", "rejected", "--must", "bread", "--why", "Has not baked for a shop at this volume", "--by", "ada")
+        self.H("close", "liv", "--as", "rejected", "--must", "bread", "--read-by", "ada", "--why", "Has not baked for a shop at this volume", "--by", "ada")
         self.no("closed", "move", "liv", "screen", "--by", "ada")
         self.H("told", "liv", "--by", "ada")
         self.assertIn("Nobody is waiting", self.H("today"))
@@ -354,13 +354,47 @@ class Trial(Base):
         for w in ("Worked with an old system nobody else could run", "Taught young bakers to shape rye", "Has a 200 loaf order to show", "The older oven was hers to run"):
             self.H("note", "liv", w, "--by", "ada")
 
+    def test_second_trial_wordings(self):
+        for w in ("He'll want to retire in a couple of years", "She took two years off and I bet she's planning another baby", "I couldn't follow her English on the phone", "He's got a criminal record, I googled him",
+                  "Wears a headscarf, the drivers won't take it well", "He's in a union and those guys are trouble", "Needs Fridays off for dialysis. We need someone reliable", "Lives on the wrong side of town", "Seems like an introvert, she won't gel with the lads",
+                  "He'd retire soon", "We want someone younger", "Not long-term", "Mum of four", "Gap of two years on the resume", "Worried about her commitment after a career break", "Not available full time due to treatment",
+                  "She is a woman and the drivers are men", "She is Brazilian", "Would not gel with the team", "Not one of the lads", "Personality is too quiet for this desk", "Would not present the right image to drivers", "Drivers may not respond well to her",
+                  "Active in the Teamsters, not aligned with how we work", "Lives in a bad neighborhood", "Failed our background check"):
+            with self.subTest(w):
+                self.no("STOP", "close", "liv", "--as", "rejected", "--must", "bread", "--read-by", "ada", "--why", w, "--by", "ada")
+                self.assertTrue(papers.off_limits(w))
+        self.no("can't be kept", "close", "liv", "--as", "rejected", "--must", "bread", "--read-by", "ada", "--why", "Too old for the job", "--about-the-work", "--by", "ada")
+        for w in ("Has only dispatched for a church shuttle of 6 vans", "Her age-of-invoice report had errors in three of ten lines", "Retired the old routing system in a weekend", "Wrote the union of two tables wrong twice", "Has baked for a shop in Oslo, not at 3 am",
+                  "Reported to the parent company, never ran a desk", "How many units were live on a busy night?", "Never answered customers who wrote in", "Checks the background of a photo for errors", "Took a year to fix the oven"):
+            self.assertFalse(papers.off_limits(w), w)
+
+    def test_who_wrote_it(self):
+        self.H("interview", "liv", "--name", "Bake", "--with", "odd", "--at", "2027-01-13 10:00", "--by", "ada")
+        c = {"ratings": {"bread": {"score": 3, "why": "Shaped forty loaves by hand"}, "early": {"score": None}}, "call": "yes", "note": "Better than Per Dahl was"}
+        self.assertIn("Written down by Ada Berg for Odd Lie", self.H("card", "liv-moe-bake", "-", "--by", "ada", data=c))
+        self.assertIn("(written down by Ada Berg)", self.H("debrief", "liv", "--by", "ada"))
+        self.H("add", "Per Dahl", "--job", "baker", "--email", "per@x.example", "--by", "ada")
+        self.assertIn("still mentioned in what is kept on Liv Moe", self.H("forget", "per", "--why", "asked and checked", "--yes", "--by", "ada"))
+        self.no("can't be undone", "undo", "--by", "ada")
+
+    def test_only_who_is_hiring_looks_early(self):
+        self.H("job", "-", "--id", "baker", "--by", "ada", data={"lead": "Ada Berg"})
+        for w, t in (("odd", "10:00"), ("ada", "12:00")):
+            self.H("interview", "liv", "--name", "Bake", "--with", w, "--at", "2027-01-13 " + t, "--by", "ada")
+        c = {"ratings": {"bread": {"score": 3, "why": "Shaped forty loaves by hand"}, "early": {"score": None}}, "call": "yes"}
+        self.H("card", "liv-moe-bake", "-", data=c)
+        self.no("only Ada Berg", "debrief", "liv", "--by", "odd", "--early", "curious")
+
     def test_a_no_against_the_evidence(self):
-        o = self.H("close", "liv", "--as", "rejected", "--why", "No shop baking to show", "--must", "bread", "--by", "ada")
-        self.assertIn("no sign that anyone read", o)
-        self.H("undo", "--by", "ada")
+        no = ("close", "liv", "--as", "rejected", "--why", "No shop baking to show", "--must", "bread", "--by", "ada")
+        self.no("no sign that anyone read", *no)
+        self.no("has to rest on something", *no[:6], "--by", "ada")
+        self.no("not a must", "close", "liv", "--as", "rejected", "--why", "Has never handled a dispute", "--must", "disputes", "--by", "ada")
+        self.no("isn't filled", *no[:4], "--filled", "--by", "ada")
+        self.no("that reason isn't true", *no[:4], "--why", "The position has been filled", "--must", "bread", "--read-by", "ada", "--by", "ada")
         self.H("found", "liv", "-", "--by", "ada", data=[{"must": "bread", "shown": "yes", "quote": "Baked rye for Fram bakery"}, {"must": "early", "shown": "no"}])
-        o = self.H("close", "liv", "--as", "rejected", "--why", "No shop baking to show", "--must", "bread", "--by", "ada")
-        self.assertRegex(o, 'do show bread: "Baked rye for Fram bakery"')
+        self.no('they do have bread: "Baked rye for Fram bakery"', *no)
+        self.assertIn("READ IT AGAIN", self.H(*no, "--even-so", "Someone else ran a whole bakery for ten years"))
         self.assertIn("stay in the change log", self.H("undo", "--by", "ada"))
 
     def test_booking_and_an_empty_card(self):

@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import papers
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 STAGES = [{"name": "new", "days": 3}, {"name": "screen", "days": 5}, {"name": "interviews", "days": 5}, {"name": "offer", "days": 2}]
 JOB = {"title", "place", "remote", "countries", "type", "pay", "about", "do", "musts", "stages", "plan", "apply_by", "lead", "openings", "status", "opened", "good_to_have", "benefits"}
 TYPES = ("FULL_TIME", "PART_TIME", "CONTRACTOR", "TEMPORARY", "INTERN", "VOLUNTEER", "PER_DIEM", "OTHER")
@@ -164,6 +164,9 @@ def text(x, what, most=20000):
 def about_the_work(words, where, sure):
     """Stops remarks that can't lawfully or fairly be part of a hiring decision."""
     bad = papers.off_limits(words)
+    m = re.search(papers.NEVER, words.replace("’", "'"), re.I)
+    if m:
+        raise Oops(f"{where} says \"{m[0]}\". That can't be kept as a reason, and may be unlawful. Write what the person did or said about the job itself")
     if bad and not sure:
         raise Oops(f"{where} mentions {' and '.join(k for k, _ in bad)} (\"{bad[0][1]}\"). Write what the person did or said about the job itself, or leave it out. "
                    "If it truly is about the work (they built software for churches, say), add --about-the-work")
@@ -279,6 +282,9 @@ class Book:
 
     def on_mail(self, e):
         self.mail.add(e["mail"])
+
+    def on_peek(self, e):
+        self.apps[e["app"]]
 
     def on_forgot(self, e):
         self.gone += 1
@@ -934,14 +940,36 @@ def cmd_close(b, a):
     if a.on:
         e["on"] = str(day(a.on))
     if a.how == "rejected":
-        if not a.why:
-            raise Oops("a no needs a reason that is about the job: --why \"...\", and --must when it is one of the musts")
-        if a.must:
-            if a.must not in [m["key"] for m in j["musts"]]:
-                raise Oops(f"'{a.must}' is not a must for this job. They are: {', '.join(m['key'] for m in j['musts'])}")
+        keys = [m["key"] for m in j["musts"]]
+        if a.why:
+            about_the_work(a.why, "that reason", a.about_the_work)
+        if a.filled:
+            if j["status"] not in ("filled", "closed") and not any(y["job"] == j["id"] and (y["outcome"] == "hired" or (y["offer"] or {}).get("answer") == "accepted") for y in b.apps.values()):
+                raise Oops(f"{j['title']} isn't filled or closed, so that wouldn't be true. Say which must was missing instead: --must")
+            a.why = a.why or "The job was filled or closed"
+        else:
+            if not keys:
+                raise Oops(f"{j['title']} has no musts, so there is nothing fair to turn anyone down on. Write them first (jobs skill)")
+            if a.must not in keys:
+                raise Oops((f"'{a.must}' is not a must for this job. " if a.must else "a no has to rest on something this job needs. ") + f"Add --must with one of: {', '.join(keys)}. If none of them is the reason, it isn't a reason to turn this person down. If the job truly needs something else, change the musts, for everyone. If the job has gone to someone: --filled")
             e["must"] = a.must
+            f = x["found"].get(a.must) or {}
+            S = [r_["score"] for v in b.of(x) for c in v["cards"][-1:] for k, r_ in c["ratings"].items() if k == a.must and r_["score"]]
+            if not x["found"] and not b.of(x) and not x["imported"] and not a.read_by:
+                raise Oops("there is no sign that anyone read this application" + (". They asked for no AI, so a person has to" if b.people[x["who"]].get("by_hand") else "") + ". Read it first (candidates skill), or say who did: --read-by")
+            if a.read_by:
+                e["read_by"] = b.mate(a.read_by)
+            if (S and min(S) >= 3 or not S and f.get("shown") == "yes") and not a.even_so:
+                raise Oops(f"what is on file says they do have {a.must}: " + (f"every interviewer who tested it gave 3 or more" if S else f'"{f["quote"]}"') + '. If someone else showed more of it, or you know better, say how: --even-so "..."')
+            if a.even_so:
+                e["even_so"] = text(a.even_so, "--even-so", 600)
+                about_the_work(a.even_so, "that", a.about_the_work)
+        if not a.why:
+            raise Oops("a no needs a reason that is about the job: --why \"...\", what was missing or what someone else showed more of")
         if len(re.findall(r"\w+", a.why)) < 3:
             raise Oops("say a little more: what was missing, or what someone else showed more of")
+        if not a.filled and re.search(r"\b(?:position|job|role|vacancy) (?:is |was |has been |already )*(?:filled|closed|taken)|went with someone", a.why, re.I):
+            raise Oops("if the job has gone to someone, use --filled. If it hasn't, that reason isn't true")
     if a.why:
         e["why"] = text(a.why, "the reason", 600)
         if about_the_work(a.why, "that reason", a.about_the_work):
@@ -957,11 +985,7 @@ def cmd_close(b, a):
         b.write(by, e)
     print(f"{b.name(x)}: {a.how}")
     if a.how == "rejected":
-        f = x["found"].get(a.must, {})
-        if f.get("shown") == "yes" and not any((c["ratings"].get(a.must) or {}).get("score") in (1, 2) for v in b.of(x) for c in v["cards"][-1:]):
-            print(f"CHECK their papers do show {a.must}: \"{f['quote']}\". Does the reason still hold? If not: undo")
-        if not x["found"] and not b.of(x) and not x["imported"]:
-            print("CHECK there is no sign that anyone read this application" + (". They asked for no AI, so a person has to" if b.people[x["who"]].get("by_hand") else "") + ". If nobody has: undo")
+        print("READ IT AGAIN: is that reason what they did or didn't show for " + (a.must or "the job") + ", and would you give it to anyone? If it is about who they are, or stands in for that, undo it now")
         print("They haven't been told. Draft it, and once it is sent: told " + x["id"])
         for v in b.of(x):
             if v["at"] > now().isoformat(" ")[:16]:
@@ -1140,6 +1164,8 @@ def save_card(b, v, s, by, sure_of_words):
     again = bool(v["cards"])
     b.write(by, {"do": "card", "iv": v["id"], "card": card, **({"after": True} if late else {})})
     print(f"{'Changed' if again else 'Saved'} {b.team[v['who']]['name']}'s scorecard for {b.name(x)}" + (". It is marked as changed after everyone's were in" if late else ""))
+    if by != v["who"]:
+        print(f"Written down by {b.team[by]['name']} for {b.team[v['who']]['name']}, and it will say so. If it is really {b.team[by]['name']}'s own view, undo it")
     n = len(b.pending(x))
     print(f"{many(n, 'scorecard')} still to come" if n else f"All scorecards are in. Next: debrief {x['id']}")
 
@@ -1154,8 +1180,12 @@ def cmd_debrief(b, a):
         raise Oops("you still owe your own scorecard for this person. Write it first; the others' would colour it")
     if not done:
         raise Oops("nothing to look at yet")
+    if pend and a.early and j.get("lead") in b.team and me != j["lead"]:
+        raise Oops(f"only {b.team[j['lead']]['name']}, who is hiring for this job, can look before everyone has written theirs")
     if pend and not a.early:
-        raise Oops(f"waiting for {', '.join(b.team[v['who']]['name'] for v in pend)}. Seeing part of it sways the rest. If you have to look now, add --early")
+        raise Oops(f"waiting for {', '.join(b.team[v['who']]['name'] for v in pend)}. Seeing part of it sways the rest. If whoever is hiring has to look now, --early \"why\"")
+    if pend:
+        b.write(me, {"do": "peek", "app": x["id"], "why": text(a.early, "--early", 300)})
     print()
     for m in j["musts"]:
         R = [(v, v["cards"][-1]["ratings"][m["key"]]) for v in done if m["key"] in v["cards"][-1]["ratings"]]
@@ -1167,7 +1197,7 @@ def cmd_debrief(b, a):
     print("\nWould they hire?")
     for v in done:
         c = v["cards"][-1]
-        print(f"  {b.team[v['who']]['name']}: {c['call']}" + (f". {c['note']}" if c.get("note") else "") + (" (changed after seeing the others)" if c["after"] else ""))
+        print(f"  {b.team[v['who']]['name']}: {c['call']}" + (f" (written down by {b.team[c['by']]['name']})" if c["by"] != v["who"] and c["by"] in b.team else "") + (f". {c['note']}" if c.get("note") else "") + (" (changed after seeing the others)" if c["after"] else ""))
     print("\nScores are not added up: one missing must isn't made good by another. The decision is " + (b.team[j["lead"]]["name"] if j.get("lead") in b.team else "the hiring manager") + "'s.")
 
 
@@ -1581,6 +1611,7 @@ def cmd_forget(b, a):
     else:
         raise Oops("who? A name, or --expired")
     names = [b.people[w]["name"] for w in who]
+    marks = [fold(n) for n in names if " " in fold(n)] + [m for w in who for m in b.people[w].get("emails", [])]
     if not a.yes:
         print(f"This erases {many(len(who), 'person')} for good, papers and history: {', '.join(names)}. There is no undo. Run it again with --yes".replace("persons", "people"))
         return
@@ -1605,6 +1636,10 @@ def cmd_forget(b, a):
     left = [w for w in who if os.path.exists(os.path.join(b.root, "papers", w))]
     if left:
         raise Oops(f"the history is gone, but papers/{left[0]} couldn't be deleted. Delete that folder by hand")
+    for i, p in b.people.items():
+        T = [n["text"] for n in p["notes"]] + [t for x in b.apps.values() if x["who"] == i for t in [x.get("why")] + [c.get("note") for v in b.of(x) for c in v["cards"]] + [r_["why"] for v in b.of(x) for c in v["cards"] for r_ in c["ratings"].values()] if t]
+        if any(f" {m} " in f" {fold(t)} " or m in t.lower() for m in marks for t in T):
+            print(f"CHECK they are still mentioned in what is kept on {p['name']}. Look, and undo that note if it should go")
     print(f"Erased {', '.join(names)}. Any page, export, backup or copy made before now still holds them, and so does your inbox")
 
 
@@ -1618,6 +1653,8 @@ def cmd_undo(b, a):
         e = next((e for e in reversed(L) if e["by"] == me), None)
     if not e:
         raise Oops("nothing to undo")
+    if not a.id and any(x["do"] == "forgot" and x["by"] == e["by"] and x["at"] > e["at"] for x in b.events):
+        raise Oops(f"the last thing you did was erase someone, and that can't be undone. To undo what came before it: undo {e['id']}  ({say(b, e)})")
     G = [x for x in L if x["id"] == e["id"] or e.get("with") and x.get("with") == e["with"]]
     line = say(b, G[0]) + (f" and {many(len(G) - 1, 'change')} made with it" if len(G) > 1 else "")
     b.write(b.me(a.by), *({"do": "undo", "event": x["id"]} for x in reversed(G)))
@@ -1637,7 +1674,7 @@ def cmd_undo(b, a):
 def say(b, e):
     n = b.apps.get(e.get("app"), {}).get("who") or e.get("who") or b.ivs.get(e.get("iv"), {}).get("app") or ""
     n = b.people.get(n, {}).get("name", n or e.get("job", ""))
-    w = {"job": "job changed: " + ", ".join(e.get("set", {})), "person": "details", "apply": "applied for " + e.get("job", ""), "paper": "kept " + e.get("paper", ""), "note": "note", "found": "papers read", "stage": "to " + e.get("to", ""), "close": e.get("as", ""), "reopen": "reopened", "told": "told", "interview": "interview", "card": "scorecard", "offer": "offer", "mail": "mail sorted", "forgot": "someone erased", "undo": "undid a change"}
+    w = {"job": "job changed: " + ", ".join(e.get("set", {})), "person": "details", "apply": "applied for " + e.get("job", ""), "paper": "kept " + e.get("paper", ""), "note": "note", "found": "papers read", "stage": "to " + e.get("to", ""), "close": e.get("as", ""), "reopen": "reopened", "told": "told", "interview": "interview", "card": "scorecard", "offer": "offer", "mail": "mail sorted", "peek": "looked at the scorecards early", "forgot": "someone erased", "undo": "undid a change"}
     return f"{e['id']} {when(e)} {e['by']}: {n}, {w.get(e['do'], e['do'])}"
 
 
@@ -1714,14 +1751,14 @@ def parser():
     c("found", "save what the papers show for each must", A("who"), A("file"), J)
     c("compare", "what everyone's papers show, side by side", A("job"), A("--stage"), by=False)
     c("move", "to another stage", A("who"), A("to"), J, A("--early", help="why, if interviews aren't finished"))
-    c("close", "end an application", A("who"), A("--as", dest="how", required=True, choices=OUT), A("--why"), A("--must"), A("--on"), J, sure)
+    c("close", "end an application", A("who"), A("--as", dest="how", required=True, choices=OUT), A("--why"), A("--must"), A("--read-by", help="the person who read the application, if nothing on file shows it"), A("--even-so", help="why, when what is on file says they have it"), A("--filled", action="store_true", help="the job has gone to someone, or has closed"), A("--on"), J, sure)
     c("reopen", "bring a closed application back", A("who"), J)
     c("told", "they have been told no", A("who", nargs="+"), A("--on"), J)
     c("note", "keep a note or a message", A("who"), A("text"), A("--kind", default="note", choices=["note", "sent", "received", "call", "reference"]), A("--on"), J, sure)
     c("interview", "book one, or change it with --id", A("who", nargs="?"), A("--name"), A("--with", dest="who_with"), A("--at"), A("--covers"), A("--minutes", type=int), A("--id"), A("--cancel", action="store_true"), J)
     c("kit", "what an interviewer needs", A("id"), by=False)
     c("card", "save a scorecard", A("id"), A("file"), sure)
-    c("debrief", "all scorecards, must by must", A("who"), J, A("--early", action="store_true"))
+    c("debrief", "all scorecards, must by must", A("who"), J, A("--early", help="why it can't wait for the missing scorecards"))
     c("offer", "record an offer or the answer", A("who"), A("--pay", type=float), A("--unit", choices=UNITS), A("--start"), A("--sent"), A("--reply-by"), A("--answer", choices=["accepted", "declined"]), A("--extra"), A("--early"), J)
     c("today", "who is waiting for what", A("--most", type=int, default=8), by=False)
     c("find", "search people and their papers", A("words"), by=False)
