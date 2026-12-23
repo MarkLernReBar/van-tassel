@@ -16,6 +16,9 @@ description: >
 
 With a calendar connector: find times when the interviewer is free, offer the user three, and create the event only once they say so, because it emails the candidate. Put the candidate's time zone in the invitation. The invitation holds the time, the place and who they will meet, never your notes. No connector? Draft the message for them to send.
 `H interview --id <id> --at "..."` moves it, `--cancel` cancels it. Change the calendar too.
+Booking here only writes it down: nobody has been invited until the user sends it. Once the candidate agrees, `H move` them to the interview's stage.
+
+Interviewers who would rather write their own scorecard, on a phone: `${CLAUDE_PLUGIN_ROOT}/skills/live/SKILL.md`. If there is such a page already, bring it up to date after booking.
 
 ## Prepare
 
@@ -32,6 +35,7 @@ The interviewer talks, you write. As soon after as possible, the same day. Go th
 ```
 
 - 1 no sign of it, 2 some but not enough, 3 meets it, 4 well beyond it. **The score and the call are the interviewer's.** If they gave none, ask. Never fill one in from a transcript or from how they sounded.
+- Heard second hand ("Omar said yes")? Keep it with `H note`, and ask for Omar's own numbers. `score: null` is for a must that never came up. A card with no number at all is refused, and that interviewer still owes one.
 - `why` is what the person did or said, in the interviewer's words. "Great energy" isn't one: ask what they did.
 - If it stops on age, family, health, origin, religion, gender or "fit", ask what happened that was about the work. Use `--about-the-work` only when the words truly are about the job.
 - With a transcript (Zoom, Granola, Fathom, others): `H paper renata call.txt --kind transcript`. Find the moments for them, and add a `quote`; it is checked. Recording needs the candidate's consent.

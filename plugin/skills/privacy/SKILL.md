@@ -12,8 +12,9 @@ description: >
 
 - **Someone asks what you hold on them:** `H show <name>`, plus their files in `papers/`. Interviewers' notes may count too; that is a question for whoever advises them.
 - **Someone asks to be erased:** `H forget <name>`. It stops if they aren't past the date you keep people to, because employers often have to keep applications: a year under US federal rules, four in California, and until the end of any complaint. Tell the user that, and only go on with `--why` once they have checked. Without `--yes` it only says what it would erase. There is no undo.
+  If they are still in the running, it also means they are leaving: ask whether they are withdrawing, and offer a short reply that says you got the request and by when they'll hear.
 - **Clearing out:** `H forget --expired`, after the user has seen the names. `H config keep_months=48` changes how long.
-- Then say what it can't reach: the inbox, old exports, pages already shared, backups, and a shared drive's own history. Draw the hiring page again.
+- Then say what it can't reach: the inbox, old exports, pages already shared, backups, and a shared drive's own history. Draw the hiring page again. If there is a scorecard page, clear them from it the same day (live skill): that is part of erasing.
 - `H export candidates.csv` opens in any spreadsheet or another hiring system. Delete it afterwards.
 
 ## Telling candidates about AI
@@ -24,4 +25,6 @@ Rules differ and are changing. New York City, Illinois, California, Colorado, Co
 
 ## The team
 
-Anyone who can open the folder can read all of it, scorecards included; hiding them until everyone has written theirs is a habit the tools keep, not a lock. Share it with the hiring team only.
+Anyone who can open the folder can read all of it, scorecards included; hiding them until everyone has written theirs is a habit the tools keep, not a lock. The scorecard page does lock them: one interviewer can't open another's there, though whoever owns the page, and anyone made an Editor of it, can. Share the folder with the hiring team only.
+
+`H undo` takes a change back but leaves the words in the change log, marked as undone. Say so when someone regrets what they wrote. Don't edit the log to hide it: if there is a complaint, that record matters.

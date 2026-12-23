@@ -160,16 +160,16 @@ def forwarded(t):
 
 
 def which_job(b, subject, body):
-    J = [j for j in b.jobs.values() if j["status"] != "draft"]
+    J = list(b.jobs.values())
     for hay in (H_fold(subject), H_fold(body[:1500])):
         hit = [j for j in J if f" {H_fold(j['title'])} " in f" {hay} " or f" {H_fold(j['id'])} " in f" {hay} "]
         if hit:
             most = max(len(j["title"]) for j in hit)  # "Senior Baker" beats "Baker"
             hit = [j for j in hit if len(j["title"]) == most]
-            live = [j for j in hit if j["status"] in ("open", "paused")] or hit
+            live = [j for j in hit if j["status"] in ("open", "paused", "draft")] or hit
             return live[0]["id"] if len(live) == 1 else None
     w = lambda s: {x.rstrip("s") for x in s.split()} - {"the", "a", "of", "and", "for", "job", "role", "position", "application"}
-    hit = [j for j in J if j["status"] in ("open", "paused") and len(w(H_fold(j["title"])) & w(H_fold(subject))) >= min(2, len(w(H_fold(j["title"]))))]
+    hit = [j for j in J if j["status"] in ("open", "paused", "draft") and len(w(H_fold(j["title"])) & w(H_fold(subject))) >= min(2, len(w(H_fold(j["title"]))))]
     return hit[0]["id"] if len(hit) == 1 else None
 
 

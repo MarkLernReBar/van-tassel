@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import papers
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 STAGES = [{"name": "new", "days": 3}, {"name": "screen", "days": 5}, {"name": "interviews", "days": 5}, {"name": "offer", "days": 2}]
 JOB = {"title", "place", "remote", "countries", "type", "pay", "about", "do", "musts", "stages", "plan", "apply_by", "lead", "openings", "status", "opened", "good_to_have", "benefits"}
 TYPES = ("FULL_TIME", "PART_TIME", "CONTRACTOR", "TEMPORARY", "INTERN", "VOLUNTEER", "PER_DIEM", "OTHER")
@@ -250,7 +250,7 @@ class Book:
         a["path"].append([on, e["to"]])
 
     def on_close(self, e):
-        self.apps[e["app"]].update(outcome=e["as"], closed=e.get("on") or when(e), why=e.get("why"), must=e.get("must"), closed_by=e["by"], told=e.get("told"))
+        self.apps[e["app"]].update(outcome=e["as"], closed=e.get("on") or when(e), why=e.get("why"), must=e.get("must"), closed_by=None if e.get("imported") else e["by"], told=e.get("told"))
 
     def on_reopen(self, e):
         a = self.apps[e["app"]]
@@ -422,6 +422,9 @@ def cmd_init(a):
     print(f"Started {os.path.abspath(a.dir)} for {c['name']}, with {many(len(c['team']), 'person')}. Applications are kept {a.keep} months after they close.".replace("persons", "people"))
     if not a.apply:
         print("TO DO: where should people apply? config apply=jobs@company.com (or a form's https link)")
+    bare = [t["name"] for t in c["team"] if not t["email"]]
+    if bare:
+        print(f"No email address for {', '.join(bare)}. That is fine until you want to send them an invitation")
 
 
 def cmd_team(b, a):
@@ -882,7 +885,7 @@ def cmd_compare(b, a):
         raise Oops("nobody to compare there")
     print(f"{j['title']}, {many(len(L), 'candidate')}, in the order they applied. What their papers show; a person decides what it means.")
     for x in L:
-        print(f"\n{b.name(x)}, {x['stage']}, applied {x['applied']}" + ("" if x["found"] else ". Not read yet"))
+        print(f"\n{b.name(x)}, {x['stage']}, applied {x['applied']}" + (". Asked for no AI: a person reads this one" if b.people[x["who"]].get("by_hand") else "" if x["found"] else ". Not read yet"))
         print_found(b, x)
 
 
@@ -954,6 +957,11 @@ def cmd_close(b, a):
         b.write(by, e)
     print(f"{b.name(x)}: {a.how}")
     if a.how == "rejected":
+        f = x["found"].get(a.must, {})
+        if f.get("shown") == "yes" and not any((c["ratings"].get(a.must) or {}).get("score") in (1, 2) for v in b.of(x) for c in v["cards"][-1:]):
+            print(f"CHECK their papers do show {a.must}: \"{f['quote']}\". Does the reason still hold? If not: undo")
+        if not x["found"] and not b.of(x) and not x["imported"]:
+            print("CHECK there is no sign that anyone read this application" + (". They asked for no AI, so a person has to" if b.people[x["who"]].get("by_hand") else "") + ". If nobody has: undo")
         print("They haven't been told. Draft it, and once it is sent: told " + x["id"])
         for v in b.of(x):
             if v["at"] > now().isoformat(" ")[:16]:
@@ -1022,6 +1030,7 @@ def cmd_interview(b, a):
         if not s:
             raise Oops("nothing to change. Use --at, --with, --covers or --cancel")
         b.write(by, {"do": "interview", "iv": v["id"], "app": v["app"], "set": s})
+        v = b.iv(v["id"])
         print("Cancelled" if a.cancel else f"{v['name']}: {b.name(b.apps[v['app']])} with {b.team[v['who']]['name']}, {v['at']}")
         return
     if not (a.who and a.at):
@@ -1046,6 +1055,10 @@ def cmd_interview(b, a):
     print(f"{i}: {b.name(x)} with {b.team[who]['name']}, {at}, testing {', '.join(cov)}")
     if not plan:
         print("CHECK this interview isn't in the plan, so others for this job may not get the same one")
+    first, to = j["stages"][0]["name"], (plan or {}).get("stage")
+    if x["stage"] == first:
+        print(f"{b.name(x)} is still in {first}. Once they have agreed to it: move {x['id']} {to or j['stages'][min(1, len(j['stages']) - 1)]['name']}")
+    print("Nothing has been sent. The invitation still has to go out")
 
 
 def covers(j, s):
@@ -1082,8 +1095,11 @@ def cmd_kit(b, a):
 
 def cmd_card(b, a):
     v = b.iv(a.id)
+    save_card(b, v, given(a.file), b.me(a.by) if a.by or len(b.team) == 1 or os.environ.get("HIRE_ME") else v["who"], a.about_the_work)
+
+
+def save_card(b, v, s, by, sure_of_words):
     x = b.apps[v["app"]]
-    s = given(a.file)
     if not isinstance(s, dict) or set(s) - {"ratings", "call", "note"}:
         raise Oops('a scorecard looks like {"ratings": {"sql": {"score": 3, "why": "..."}}, "call": "yes", "note": "..."}')
     if v["at"] > now().isoformat(" ")[:16]:
@@ -1099,26 +1115,30 @@ def cmd_card(b, a):
     for k, r in R.items():
         if not isinstance(r, dict) or set(r) - {"score", "why", "quote"} or r.get("score") not in (1, 2, 3, 4, None) or isinstance(r.get("score"), bool):
             raise Oops(f"{k}: score is 1 to 4 ({'; '.join(f'{n} {w}' for n, w in LEVELS.items())}) or null, with a why")
+        if not r.get("score") and not str(r.get("why") or "").strip():
+            r = dict(r, why="No score given")
         w = text(r.get("why"), f"{k}: why", 2000)
         if r.get("score") and len(re.findall(r"\w+", w)) < 4:
             raise Oops(f"{k}: \"{w}\" doesn't say what they did or said. That is what makes a score worth anything later")
-        sure |= about_the_work(w, f"{k}", a.about_the_work)
+        sure |= about_the_work(w, f"{k}", sure_of_words)
         out[k] = {"score": r.get("score"), "why": w}
         if r.get("quote"):
             if not any(papers.said(r["quote"], t) for t in tr):
                 raise Oops(f"{k}: that quote isn't in a transcript of theirs. Add the transcript first (paper --kind transcript), or leave the quote out")
             out[k]["quote"] = r["quote"]
+    if not any(r["score"] for r in out.values()):
+        raise Oops("nothing on it is scored, so it says nothing about the job. Ask the interviewer for their 1 to 4 on each, and keep what they said so far as a note. If the interview didn't happen, cancel it: interview --id " + v["id"] + " --cancel")
     if s.get("call") not in CALLS:
         raise Oops("call is yes or no: would you hire them for this job? It has to come from the interviewer")
     card = {"ratings": out, "call": s["call"]}
     if s.get("note"):
         card["note"] = text(s["note"], "the note", 4000)
-        sure |= about_the_work(card["note"], "the note", a.about_the_work)
+        sure |= about_the_work(card["note"], "the note", sure_of_words)
     if sure:
         card["sure"] = True
     late = bool(v["cards"]) and not b.pending(x) and len(b.of(x)) > 1
     again = bool(v["cards"])
-    b.write(b.me(a.by) if a.by or len(b.team) == 1 or os.environ.get("HIRE_ME") else v["who"], {"do": "card", "iv": v["id"], "card": card, **({"after": True} if late else {})})
+    b.write(by, {"do": "card", "iv": v["id"], "card": card, **({"after": True} if late else {})})
     print(f"{'Changed' if again else 'Saved'} {b.team[v['who']]['name']}'s scorecard for {b.name(x)}" + (". It is marked as changed after everyone's were in" if late else ""))
     n = len(b.pending(x))
     print(f"{many(n, 'scorecard')} still to come" if n else f"All scorecards are in. Next: debrief {x['id']}")
@@ -1220,7 +1240,7 @@ def cmd_show(b, a):
     for x in (x for x in b.apps.values() if x["who"] == p["id"]):
         print(f"\n{b.jobs[x['job']]['title']} ({x['id']}): {x['outcome'] or x['stage']}, applied {x['applied']}" + (f" through {x['source']}" if x["source"] else ""))
         if x["outcome"]:
-            print(f"  Closed {x['closed']} by {b.team.get(x['closed_by'], {}).get('name', x['closed_by'])}" + (f": {x['why']}" if x.get("why") else "") + (f" [{x['must']}]" if x.get("must") else "") + ("" if x["told"] else ". NOT TOLD YET"))
+            print(f"  Closed {x['closed']} {'by ' + b.team.get(x['closed_by'], {}).get('name', x['closed_by']) if x['closed_by'] else 'before it was brought over'}" + (f": {x['why']}" if x.get("why") else "") + (f" [{x['must']}]" if x.get("must") else "") + ("" if x["told"] else ". NOT TOLD YET"))
         print("  " + ", then ".join(f"{s} {d}" for d, s in x["path"]))
         print_found(b, x)
         for v in b.of(x):
@@ -1233,7 +1253,7 @@ def cmd_show(b, a):
 
 def todo(b):
     """Everything somebody is waiting for, as (kind, text, app id). Oldest first within a kind."""
-    T, clock, out = str(today()), now().isoformat(" ")[:16], collections.OrderedDict((k, []) for k in ("offer", "wrote", "card", "no", "decide", "wait", "read", "unread", "book", "soon", "old"))
+    T, clock, out = str(today()), now().isoformat(" ")[:16], collections.OrderedDict((k, []) for k in ("offer", "wrote", "card", "no", "decide", "wait", "brought", "read", "unread", "book", "soon", "old"))
     for x in sorted(b.apps.values(), key=lambda x: x["touched"]):
         j, n = b.jobs[x["job"]], b.name(x)
         if x["outcome"]:
@@ -1273,6 +1293,8 @@ def todo(b):
         w = workdays(x["touched"], T)
         if w > s["days"]:
             out["wait"].append((f"{n}, {j['title']}: {many(w, 'working day')} in {x['stage']} without a word", x["id"]))
+        elif x["imported"] and x["touched"] == x["since"] and len(x["path"]) == 1 and not x["found"]:
+            out["brought"].append((f"{n}, {j['title']}: in {x['stage']}, applied {x['applied']}", x["id"]))
         elif x["stage"] == j["stages"][0]["name"] and x["found"]:
             out["read"].append((f"{n}, {j['title']}: applied {x['applied']}", x["id"]))
         elif x["stage"] == j["stages"][0]["name"] and not x["found"] and j["musts"] and b.people[x["who"]]["papers"]:
@@ -1281,7 +1303,7 @@ def todo(b):
     return out
 
 
-HEADS = {"offer": "Offers out", "wrote": "Wrote to you", "card": "Scorecards owed", "no": "Owed an answer", "decide": "Ready to decide", "wait": "Kept waiting", "read": "Read, yours to decide", "unread": "New, not read", "book": "Interviews to book", "soon": "Interviews", "old": "Past the date you keep them to"}
+HEADS = {"offer": "Offers out", "wrote": "Wrote to you", "card": "Scorecards owed", "no": "Owed an answer", "decide": "Ready to decide", "wait": "Kept waiting", "brought": "Brought over, where do they stand?", "read": "Read, yours to decide", "unread": "New, not read", "book": "Interviews to book", "soon": "Interviews", "old": "Past the date you keep them to"}
 
 
 def cmd_today(b, a):
@@ -1428,7 +1450,7 @@ def cmd_import(b, a):
     if parts and not order:
         raise Oops(f"dates like {next(s for s in D if re.match(r'[0-9]+[/.]', s))} could be read two ways. Say which: --dates mdy or --dates dmy")
     order = order or "mdy"
-    by, ev, tally, problems, extra = b.me(a.by), [], collections.Counter(), [], {}
+    by, ev, tally, problems, extra = b.me(a.by) if a.save or a.by else next(iter(b.team)), [], collections.Counter(), [], {}
     jobs = {fold(j["title"]): i for i, j in b.jobs.items()}
     made, people, apps = {}, dict(b.people), {(x["who"], x["job"]) for x in b.apps.values()}
     mails = {m: i for i, p in b.people.items() for m in p.get("emails", [])}
@@ -1491,7 +1513,7 @@ def cmd_import(b, a):
             ev.append({"do": "apply", "app": app, "who": who, "job": j, "on": on, "since": str(today()), "stage": s0, "source": get(r, "source") or None, "imported": True})
             tally["applications"] += 1
             if how:
-                ev.append({"do": "close", "app": app, "as": how, "on": max(closed or on, on), "told": closed or on, **({"why": get(r, "why")} if get(r, "why") else {})})
+                ev.append({"do": "close", "app": app, "as": how, "on": max(closed or on, on), "told": closed or on, "imported": True, **({"why": get(r, "why")} if get(r, "why") else {})})
                 tally[how] += 1
     for j, S in list(made.items()) + list(extra.items()):
         if j in made or S != b.jobs[j]["stages"]:
@@ -1608,6 +1630,8 @@ def cmd_undo(b, a):
             if os.path.isdir(d) and not os.listdir(d):
                 os.rmdir(d)
     print("Undone: " + line)
+    if any(x["do"] in ("note", "close", "card") for x in G):
+        print("The words stay in the change log, marked as undone. Tell them so if they thought it was gone")
 
 
 def say(b, e):
@@ -1635,6 +1659,22 @@ def cmd_inbox(b, a):
 def cmd_site(b, a):
     import site_pages
     site_pages.write(sys.modules[__name__], b, a.out or os.path.join(b.root, "site"))
+
+
+def cmd_live(b, a):
+    import live
+    H = sys.modules[__name__]
+    if a.way == "out":
+        a.out = a.files[0] if len(a.files) == 1 else None
+        if not a.out:
+            raise Oops("which folder should the files go in? live out <folder>")
+        live.cmd_out(H, b, a)
+    elif a.way == "in":
+        if not a.files:
+            raise Oops("which file? Save the page's cards with db_list first: live in cards.json")
+        live.cmd_in(H, b, a)
+    else:
+        print(json.dumps({"db": {"rules": live.RULES}, "user": {"scopes": ["profile"]}, "sample": {}, "dictation": {}}))
 
 
 def cmd_view(b, a):
@@ -1693,6 +1733,7 @@ def parser():
     c("undo", "take back your last change, or one by id", A("id", nargs="?"))
     c("history", "what changed, and who did it", A("who", nargs="?"), A("--most", type=int, default=30), by=False)
     c("site", "write the careers pages", A("--out"), by=False)
+    c("live", "the scorecard page: what goes out to it, what comes back, and what it may use", A("way", choices=["out", "in", "rules"]), A("files", nargs="*"), A("--have", action="append", help="a saved db_list of meta, kits or cards"), A("--name", action="append", help="a viewer id and the name db_profiles gives it, as id=Name"), A("--trust", action="append", help="a viewer id the user has vouched for"), by=False)
     c("view", "everything on one private page", A("out"), by=False)
     return P
 

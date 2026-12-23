@@ -137,7 +137,7 @@ class Demo(Base):
         self.assertIn("No jobs yet", self.H("jobs"))
         self.assertRegex(self.H("import", p, "--save"), "9 applications.*2 rejected")
         self.assertRegex(self.H("import", p, "--save"), "Saved: 9 already here")
-        self.assertRegex(self.H("today"), "Nobody is waiting|New, not read")
+        self.assertRegex(self.H("today"), "Brought over, where do they stand")
 
 
 class Small(Base):
@@ -272,7 +272,7 @@ class Small(Base):
         self.assertIn("Everyone's papers", self.H("read", "--next", "baker"))
         self.assertIn("read it yourself", self.H("today"))
 
-    @unittest.skipIf(sys.version_info < (3, 9), "no zone data")
+    @unittest.skipIf(hire.zone("Asia/Tokyo") is None, "no zone data: Python 3.8, or Windows")
     def test_time_zone(self):
         self.H("config", "timezone=Asia/Tokyo")
         os.environ["HIRE_NOW"] = "2027-01-15T02:00:00"
@@ -339,6 +339,113 @@ class Files(Base):
         for w in ("ninja", "age limit", "No pay range", "from where"):
             self.assertIn(w, o)
         self.no("isn't ready to open", "status", "sales-ninja", "open")
+
+
+class Trial(Base):
+    """What a newcomer's Claude ran into."""
+    def setUp(self):
+        super().setUp()
+        self.small()
+
+    def test_reasons_that_slipped_through(self):
+        for w in ("Hotel people never last and he seems kind of old", "he's a bit old for this", "She has a toddler at home", "looks pretty young", "new mom, so nights are hard"):
+            self.no("mentions (age|family)", "close", "liv", "--as", "rejected", "--why", w, "--by", "ada")
+            self.no("mentions (age|family)", "note", "liv", w, "--by", "ada")
+        for w in ("Worked with an old system nobody else could run", "Taught young bakers to shape rye", "Has a 200 loaf order to show", "The older oven was hers to run"):
+            self.H("note", "liv", w, "--by", "ada")
+
+    def test_a_no_against_the_evidence(self):
+        o = self.H("close", "liv", "--as", "rejected", "--why", "No shop baking to show", "--must", "bread", "--by", "ada")
+        self.assertIn("no sign that anyone read", o)
+        self.H("undo", "--by", "ada")
+        self.H("found", "liv", "-", "--by", "ada", data=[{"must": "bread", "shown": "yes", "quote": "Baked rye for Fram bakery"}, {"must": "early", "shown": "no"}])
+        o = self.H("close", "liv", "--as", "rejected", "--why", "No shop baking to show", "--must", "bread", "--by", "ada")
+        self.assertRegex(o, 'do show bread: "Baked rye for Fram bakery"')
+        self.assertIn("stay in the change log", self.H("undo", "--by", "ada"))
+
+    def test_booking_and_an_empty_card(self):
+        o = self.H("interview", "liv", "--name", "Bake", "--with", "odd", "--at", "2027-01-15 10:00", "--by", "ada")
+        self.assertIn("still in new", o)
+        self.assertIn("Nothing has been sent", o)
+        self.assertIn("2027-01-13 09:00", self.H("interview", "--id", "liv-moe-bake", "--at", "2027-01-13 09:00", "--by", "ada"))
+        empty = {"score": None}
+        self.no("nothing on it is scored", "card", "liv-moe-bake", "-", data={"ratings": {"bread": empty, "early": empty}, "call": "yes", "note": "Lovely"})
+        self.assertIn("Scorecards owed", self.H("today"))
+        self.H("card", "liv-moe-bake", "-", data={"ratings": {"bread": {"score": 3, "why": "Shaped forty loaves by hand"}, "early": empty}, "call": "yes"})
+        self.assertIn("No score given", self.H("debrief", "liv", "--by", "ada"))
+
+    def test_import(self):
+        p = self.f("old.csv", "Name,Email,Job,Stage,Status,Applied\nHal Dorsey,hal@x.example,Vet Tech,phone,active,2026-11-20\nMina Vogt,mina@x.example,Vet Tech,phone,rejected,2026-11-05\n")
+        self.assertIn("Would save", self.H("import", p))
+        self.H("import", p, "--by", "ada", "--save")
+        self.assertRegex(self.H("today"), r"Brought over.*\n  Hal Dorsey, Vet Tech: in phone, applied 2026-11-20")
+        o = self.H("show", "mina")
+        self.assertIn("before it was brought over", o)
+        self.assertNotIn("Ada", o)
+
+
+class Live(Base):
+    def setUp(self):
+        super().setUp()
+        self.small()
+        self.H("interview", "liv", "--name", "Bake", "--with", "odd", "--at", "2027-01-13 10:00", "--by", "ada")
+        self.H("interview", "liv", "--name", "Bake", "--with", "ada", "--at", "2027-01-13 12:00", "--by", "ada")
+        self.out = os.path.join(self.t, "out")
+
+    def docs(self, name, d, ver=1):
+        return self.f(name, "".join(json.dumps({"id": i, "data": x, "version": ver}) + "\n" for i, x in d.items()))
+
+    def sent(self):
+        return {f[:-5]: json.loads(slurp(os.path.join(self.out, f))) for f in os.listdir(self.out)}
+
+    def card(self, why="Shaped forty loaves by hand"):
+        return {"who": "odd-lie", "ratings": {"bread": {"score": 3, "why": why}, "early": {"score": None, "why": ""}}, "call": "yes", "note": ""}
+
+    def test_there_and_back(self):
+        self.H("live", "out", self.out)
+        S = self.sent()
+        kit = next(i for i, k in S.items() if k.get("who") == "odd-lie")
+        self.assertEqual(S[kit]["name"], "Liv Moe")
+        self.assertNotIn("liv@x.example", json.dumps(S))
+        have = self.docs("have.txt", S)
+        self.assertIn("up to date", self.H("live", "out", self.out, "--have", have))
+        cards = self.docs("cards.txt", {"u_1": {kit: self.card()}})
+        o = self.H("live", "in", cards)
+        self.assertIn("u_1", o)
+        self.assertIn("0 scorecards", o)
+        self.assertIn("signed in as Eve Ro", self.H("live", "in", cards, "--name", "u_1=Eve Ro"))
+        o = self.H("live", "in", cards, "--name", "u_1=<untrusted-comment-1a>odd lie</untrusted-comment-1a>")
+        self.assertIn("1 scorecard brought in", o)
+        self.assertNotIn("forty", o)
+        self.assertIn("1 already here", self.H("live", "in", cards, "--trust", "u_1"))
+        self.assertEqual(hire.Book(self.d).events[-1]["by"], "odd-lie")
+        self.no("still owe your own", "debrief", "liv", "--by", "ada")
+        changed = self.docs("cards.txt", {"u_1": {kit: self.card("Shaped forty loaves and burnt none")}})
+        self.assertIn("1 scorecard brought in", self.H("live", "in", changed, "--trust", "u_1"))
+
+    def test_erased_from_the_page_too(self):
+        self.H("live", "out", self.out)
+        S = self.sent()
+        kit = next(i for i, k in S.items() if k.get("who") == "odd-lie")
+        have, cards = self.docs("have.txt", S), self.docs("cards.txt", {"u_1": {kit: self.card()}}, 4)
+        self.H("forget", "liv", "--why", "asked", "--yes", "--by", "ada")
+        o = self.H("live", "out", self.out, "--have", have, "--have", cards)
+        self.assertIn("0 interviews", o)
+        self.assertEqual(o.count('"delete"'), 2)
+        self.assertIn('"path": "cards/u_1", "data": {"%s": {"__delete__": true}}, "ifVersion": 4' % kit, o)
+        self.assertIn("0 scorecards", self.H("live", "in", cards, "--trust", "u_1"))
+
+    def test_what_it_refuses(self):
+        self.H("live", "out", self.out)
+        kit = next(i for i, k in self.sent().items() if k.get("who") == "odd-lie")
+        for c, w in ((dict(self.card("He is too old for nights, I think")), "mentions age"), (dict(self.card(), call="maybe"), "yes or no"), ({"who": "odd-lie"}, "incomplete"), (dict(self.card(), ratings=[]), "incomplete")):
+            before = self.all_logs()
+            self.assertRegex(self.H("live", "in", self.docs("c.txt", {"u_1": {kit: c}}), "--trust", "u_1"), w)
+            self.assertEqual(before, self.all_logs())
+        self.no("whole db_list", "live", "in", self.f("x.txt", '{"count":5,"nextCursor":""}\n{"id":"u_1","data":{}}\n'))
+        self.no("first page", "live", "in", self.f("x.txt", '{"docs":[{"id":"u_1","data":{}}],"nextCursor":"abc"}'))
+        r = json.loads(self.H("live", "rules"))["db"]["rules"]
+        self.assertIn({"path": "cards", "read": "admin", "write": "owner"}, r)
 
 
 if __name__ == "__main__":

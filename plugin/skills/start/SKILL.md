@@ -24,4 +24,6 @@ Get from nothing to one open job with its applicants in it. Ask as little as you
    - *An inbox:* if a mail connector is there, follow "From an inbox" in the candidates skill.
 5. **Show it.** `H today`, then `H view hiring.html` and share the page as something only they can open. Lead with who has been waiting longest.
 
+If other people interview, offer the scorecard page (`${CLAUDE_PLUGIN_ROOT}/skills/live/SKILL.md`): they write theirs on a phone, with no folder to open.
+
 Then say what to try next in one line: "Paste a resume, or say 'who is waiting on me?' any morning."
