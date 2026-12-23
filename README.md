@@ -68,7 +68,7 @@ Keep your current system until you trust this one, and [say what breaks](https:/
 
 Everything is plain text in one folder of yours. The scripts use Python's standard library, make no network connections and read no passwords. What Claude reads goes to Claude, like anything else you show it. The scorecard page, if you use it, is a private Claude artifact with its own small database: it holds candidates' names and the lines of their papers an interviewer needs. `forget` erases a person from the folder, history included, and Claude then clears them from the page. It can't reach your inbox, backups or copies. Keep the folder private.
 
-MIT license. The typefaces, Libre Caslon Condensed and Instrument Sans, are under the SIL Open Font License. Not affiliated with any of the products named here.
+MIT license. The typefaces, Libre Caslon Condensed and Instrument Sans, are under the SIL Open Font License (full text in `plugin/licenses`). Not affiliated with any of the products named here.
 
 ## Contributing
 
