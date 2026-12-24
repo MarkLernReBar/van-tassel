@@ -27,8 +27,11 @@ def far(d, days):
 
 def ahead(b):
     """Whose computer had its clock wrong. One day off is only another time zone."""
-    L = collections.Counter((e["by"], H.when(e)) for e in b.events if e["id"] not in b.undone and e["do"] != "undo" and H.when(e) > str(H.today() + timedelta(1)))
-    return [f"{H.many(n, 'change')} by {b.team.get(w, {}).get('name', w)} {'is' if n == 1 else 'are'} dated {d}, which hasn't come yet. That computer's clock was wrong, so days counted from it are too" for (w, d), n in L.items()]
+    L = collections.defaultdict(list)
+    for e in b.events:
+        if e["id"] not in b.undone and e["do"] != "undo" and H.when(e) > str(H.today() + timedelta(1)):
+            L[e["by"]].append(H.when(e))
+    return [f"{H.many(len(D), 'change')} by {b.team.get(w, {}).get('name', w)} {'is' if len(D) == 1 else 'are'} dated {min(D)}{' and later' if len(set(D)) > 1 else ''}, which hasn't come yet. That computer's clock was wrong, so days counted from {'it' if len(D) == 1 else 'them'} are too" for w, D in L.items()]
 
 
 # ---------------------------------------------------------------- offers
