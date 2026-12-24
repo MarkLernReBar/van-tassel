@@ -14,3 +14,4 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests
+      - run: python tests/storm.py 400

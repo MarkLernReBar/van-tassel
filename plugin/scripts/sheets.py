@@ -4,6 +4,8 @@ from collections import Counter
 from datetime import datetime, timedelta
 from xml.etree import ElementTree
 
+import systems
+
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 BIG = 600 * 1024 * 1024
 
@@ -126,11 +128,15 @@ def read_table(path, sheet, Err):
         text = _text(raw).replace("\x00", "")
         if text.lstrip()[:1] in "[{" and text.strip():
             try:
-                x = json.loads(text)
+                x = json.loads(json.dumps(json.loads(text), ensure_ascii=False).encode("utf-8", "replace"))
+                known = systems.table(x, Err)
+                if known is not None:
+                    x = known
                 if isinstance(x, dict):
                     x = next((v for v in x.values() if isinstance(v, list)), [x])
                 flat = lambda v: ";".join(map(flat, v)) if isinstance(v, list) else json.dumps(v) if isinstance(v, dict) else "" if v is None else ("yes" if v else "no") if isinstance(v, bool) else str(v)
-                x = [{**{k: v for k, v in r.items() if not isinstance(v, dict)}, **{q: w for k, v in r.items() if isinstance(v, dict) for q, w in v.items()}} for r in x if isinstance(r, dict)]
+                # what a nested part calls a thing never replaces what the person is called
+                x = [{**{q: w for k, v in r.items() if isinstance(v, dict) for q, w in v.items()}, **{k: v for k, v in r.items() if not isinstance(v, dict)}} for r in x if isinstance(r, dict)]
                 heads = list(dict.fromkeys(str(k) for r in x for k in r))
                 grid = [heads] + [[flat(r.get(h)) for h in heads] for r in x]
             except ValueError:

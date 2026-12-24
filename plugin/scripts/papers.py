@@ -100,16 +100,52 @@ def said(quote, text):
 
 # ---------------------------------------------------------------- reading without knowing who
 
+PLAIN = dict(zip("łŁøØđĐðÐħĦıİæÆœŒßþÞ", "lLoOdDdDhHiIaAoOstT"))
+
+
+def bare(s):
+    """Letters without their accents, each still in its own place."""
+    return "".join(PLAIN.get(c) or (unicodedata.normalize("NFKD", c)[0] if c.isalpha() else c) for c in s)
+
+
+def no_names(t, names):
+    """Covers each part of a name as a name is written ("Will" goes, "will" stays): with or without its accents, in capitals,
+    with its letters spaced out, or run together as in a file or account name."""
+    t = unicodedata.normalize("NFC", t)
+    P, firsts = [], set()
+    for n in names:
+        W = [w for w in re.findall(r"[^\W\d_]+(?:['’`][^\W\d_]+)*", bare(unicodedata.normalize("NFC", n)))]
+        firsts |= {w[0].upper() for w in W}
+        W = [w for w in W if len(w) > 1]
+        if len(W) > 1:
+            a, z = re.escape(W[0]), re.escape(W[-1])
+            P += [rf"(?i:(?<![^\W_])(?:{a}[._-]?{z}|{z}[._-]?{a})(?![^\W\d_]))", r"(?<!\w)" + r"[ \t]+".join(c for w in W for c in w.upper() if c.isalpha()) + r"(?!\w)"]
+            for w in {x + y for x, y in zip(W, W[1:])}:  # Anna-Lena is Annalena on some papers
+                P += [rf"(?<!\w)(?:{re.escape(w.capitalize())}|{re.escape(w.upper())}|{re.escape(w)})(?!\w)"]
+        for w in sorted(W, key=len, reverse=True):
+            q = lambda x: re.sub(r"['’`]", "['’`]?", re.escape(x))
+            P += [rf"(?<!\w)(?:{q(w)}|{q(w.upper())}|{q(w.capitalize())})(?!\w)"]
+            if len(w) > 2 and w.isalpha():
+                P += [r"(?<!\w)" + r"[ \t]".join(w.upper()) + r"(?!\w)"]
+    if not P:
+        return t
+    out, at = [], 0
+    for m in re.finditer("|".join(P), bare(t)):
+        out += [t[at:m.start()], "[name]"]
+        at = m.end()
+    t = "".join(out) + t[at:]
+    t = re.sub(r"\[name\](?:(?:-|,?[ \t]+)(?:[A-Z]\.?[ \t]+)?\[name\])+", "[name]", t)
+    one = "|".join(re.escape(x) for x in firsts)
+    return re.sub(rf"(?<!\w)(?:{one})\.?[ \t]+\[name\]|\[name\][ \t]+(?:{one})\.(?!\w)", "[name]", t)
+
+
 def blind(text, name, extra=()):
     """The same text with name, contact details, links, photos of a life (birth date, marital status) and school years covered."""
     t = re.sub(r"(?i)\b(?:https?://|www\.)\S+|\b(?:linkedin|github|gitlab|facebook|instagram|x|twitter)\.com/\S+", "[link]", text)
     t = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "[email]", t)
     t = re.sub(r"(?<![\w$€£])\+?\(?\d[\d ().-]{7,}\d(?!\w)", lambda m: "[phone]" if 9 <= len(re.sub(r"\D", "", m[0])) <= 15 and not re.fullmatch(r"\s*(19|20)\d\d\s*-\s*(19|20)\d\d\s*", m[0]) else m[0], t)
-    words = {w for n in (name, *extra) for w in re.findall(r"[^\W\d_]{2,}", n or "")}
-    for w in sorted(words, key=len, reverse=True):
-        # only as a name is written: "Will" goes, "will" stays
-        t = re.sub(rf"(?<!\w)(?:{re.escape(w)}|{re.escape(w.upper())}|{re.escape(w.capitalize())})(?!\w)", "[name]", t)
-    t = re.sub(r"\[name\](?:(?:-|[ \t]+)(?:[A-Z]\.?[ \t]+)?\[name\])+", "[name]", t)
+    t = no_names(t, [n for n in (name, *extra) if n])
+    t = re.sub(r"(?i)[(\[]\s*(?:she|he|they|ze|xe)\s*/\s*\w+(?:\s*/\s*\w+)?\s*[)\]]", "", t)
     t = re.sub(r"(?im)^.*\b(?:date of birth|d\.?o\.?b\.?|born|age|marital status|nationality|citizenship|gender|sex|religion|pronouns)\b\s*[:\-].*$", "[personal]", t)
     out, school = [], False
     for line in t.split("\n"):

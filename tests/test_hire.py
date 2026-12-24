@@ -120,7 +120,7 @@ class Demo(Base):
             self.assertNotRegex(slurp(os.path.join(s, f)), "Renata|Imani|Names the fleet size|storm shift|Whitlock")
         h = slurp(os.path.join(s, "dispatch-operations-lead.html"))
         ld = json.loads(re.search(r'ld\+json">(.*?)</script>', h)[1])
-        self.assertEqual((ld["baseSalary"]["value"]["minValue"], ld["employmentType"], ld["jobLocation"]["address"]["addressLocality"]), (78000, "FULL_TIME", "Akron, Ohio"))
+        self.assertEqual((ld["baseSalary"]["value"]["minValue"], ld["employmentType"], ld["jobLocation"]["address"]["addressLocality"]), (78000, "FULL_TIME", "Akron"))
         ld = json.loads(re.search(r'ld\+json">(.*?)</script>', slurp(os.path.join(s, "billing-specialist.html")))[1])
         self.assertEqual((ld["jobLocationType"], ld["applicantLocationRequirements"][0]["name"], ld["baseSalary"]["value"]["unitText"]), ("TELECOMMUTE", "USA", "HOUR"))
         self.assertNotIn("ld+json", slurp(os.path.join(s, "index.html")))
@@ -219,9 +219,17 @@ class Small(Base):
 
     def test_damage(self):
         p = os.path.join(self.d, "log", "ada-berg.jsonl")
-        with open(p, "a") as f:
+        good = slurp(p)
+        with open(p, "a", encoding="utf-8") as f:  # the power went in the middle of a save
             f.write('{"id": "x", "at"')
-        self.assertIn("line 5 is damaged", run(self.d, "today", ok=False))
+        self.assertIn("CHECK the last save in ada-berg.jsonl was cut short", self.H("today"))
+        self.assertIn("Liv Moe", self.H("today"))
+        self.H("note", "liv", "Called and left a message", "--by", "ada")
+        self.assertNotIn("CHECK the last save", self.H("today"))
+        self.assertIn('{"id": "x", "at"', slurp(os.path.join(self.d, "log", "unfinished.txt")))
+        with open(p, "w", encoding="utf-8") as f:  # anywhere but the end is somebody's edit, not a crash
+            f.write(good.replace("\n", "\n{oops\n", 1))
+        self.assertIn("line 2 is damaged", run(self.d, "today", ok=False))
 
     def test_hostile_names(self):
         x = "</script><script>alert(1)</script>"

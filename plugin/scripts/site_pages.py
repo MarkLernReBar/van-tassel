@@ -34,24 +34,36 @@ def where(j):
     return (f"Remote, {', '.join(j['countries'])}" if j.get("countries") else "Remote") if j.get("remote") else s
 
 
+def address(j):
+    """"Akron, Ohio" is a town and a region. The country has to be there for Google to list the job at all."""
+    town, _, region = j["place"].partition(",")
+    a = {"@type": "PostalAddress", "addressLocality": town.strip()}
+    if region.strip():
+        a["addressRegion"] = region.strip()
+    if j.get("country"):
+        a["addressCountry"] = j["country"]
+    return a
+
+
 def listing(b, j, H):
     """schema.org JobPosting, as Google's job search reads it."""
     p = lambda L: "<ul>%s</ul>" % "".join(f"<li>{E(x)}</li>" for x in L)
     d = f"<p>{E(j.get('about'))}</p><p>What you will do</p>{p(j.get('do', []))}<p>What we need to see</p>{p(m['what'] for m in j['musts'])}"
     if j.get("remote"):
-        d += "<p>This job is fully remote.</p>"
-    x = {"@context": "https://schema.org/", "@type": "JobPosting", "title": j["title"], "description": d, "datePosted": j.get("opened") or j["made"], "directApply": True,
+        d += "<p>This job is fully remote" + (f", for people who live in: {E(', '.join(j['countries']))}" if j.get("countries") else "") + ".</p>"
+    x = {"@context": "https://schema.org/", "@type": "JobPosting", "title": j["title"], "description": d, "datePosted": j.get("opened") or j["made"],
          "identifier": {"@type": "PropertyValue", "name": b.cfg["name"], "value": j["id"]}, "hiringOrganization": dict({"@type": "Organization", "name": b.cfg["name"]}, **({"sameAs": b.cfg["website"]} if b.cfg.get("website") else {}))}
     if j.get("type"):
         x["employmentType"] = j["type"]
     if j.get("apply_by"):
-        x["validThrough"] = j["apply_by"] + "T23:59"
+        end = H.datetime.fromisoformat(j["apply_by"] + "T23:59:59")
+        x["validThrough"] = (end.replace(tzinfo=H.ZONE) if H.ZONE else end).isoformat()
     if j.get("remote"):
         x["jobLocationType"] = "TELECOMMUTE"
         if j.get("countries"):
             x["applicantLocationRequirements"] = [{"@type": "Country", "name": c} for c in j["countries"]]
     elif j.get("place"):
-        x["jobLocation"] = {"@type": "Place", "address": {"@type": "PostalAddress", "addressLocality": j["place"]}}
+        x["jobLocation"] = {"@type": "Place", "address": address(j)}
     if j.get("pay"):
         q = {"@type": "QuantitativeValue", "unitText": j["pay"].get("unit", "YEAR")}
         lo, hi = j["pay"].get("min"), j["pay"].get("max")

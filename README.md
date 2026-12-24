@@ -26,7 +26,8 @@ In the story, everyone in the valley wanted a seat at the Van Tassels' table.
 - **Keeps scorecards apart** until everyone has written theirs, then shows where people disagree.
 - **Gives interviewers a page of their own**, on a phone: who they meet, what to ask, and a scorecard to type or talk into. It sorts what they said under each must in their own words. They give the numbers. One interviewer can't open another's.
 - **Remembers who is waiting:** unanswered messages, late scorecards, offers about to lapse, people turned down and never told.
-- **Moves you in** from a Greenhouse, Lever, Ashby or Workable export, or any spreadsheet.
+- **Moves you in** from Greenhouse, Lever, Ashby or Workable, as an export or through a connector, or from any spreadsheet.
+- **Holds up.** Two people can work at once. A crash in the middle of a save loses that save and nothing else. It stays quick with 20,000 applications in the folder.
 
 ![One candidate: what the job needs, what the papers show, what each interviewer saw](plugin/docs/person.png)
 
@@ -45,11 +46,11 @@ Say **"set up Van Tassel"** to begin. It needs Python 3.8 or later. `pdftotext` 
 
 ## A free beta
 
-It is new. It has been tested with made-up companies, by its own tests on Mac, Windows and Linux, and by fresh Claude sessions given messy requests. These have not been tried yet:
+It is new. It has been tested with made-up companies, by its own tests on Mac, Windows and Linux, by thousands of commands thrown at it at random, and by fresh Claude sessions given messy requests. These have not been tried yet:
 
 - a real company hiring real people with it
-- a real export from Greenhouse, Lever, Ashby or Workable
-- a live mailbox or calendar
+- a real export from Greenhouse, Lever, Ashby or Workable: it was built from the formats they publish, and Lever and Ashby don't publish their spreadsheet headings
+- a live mailbox or calendar: Gmail and Outlook messages were made up in the shape their connectors give
 - the scorecard page with several real accounts, and dictation on it
 
 Keep your current system until you trust this one, and [say what breaks](https://github.com/MarkLernReBar/van-tassel/issues). Never put a real candidate's details in an issue.
@@ -72,4 +73,4 @@ MIT license. The typefaces, Libre Caslon Condensed and Instrument Sans, are unde
 
 ## Contributing
 
-`python3 -m unittest discover -s tests` runs the tests. `python3 tests/demo.py <folder>` builds the made-up company in the pictures. `python3 tools/look.py` rebuilds the styles.
+`python3 -m unittest discover -s tests` runs the tests. `python3 tests/storm.py` throws random commands at it, and `node tests/scorecard.js` puts the scorecard page through a bad connection (it needs Playwright). `python3 tests/demo.py <folder>` builds the made-up company in the pictures. `python3 tools/look.py` rebuilds the styles.

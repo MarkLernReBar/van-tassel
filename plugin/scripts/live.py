@@ -135,7 +135,7 @@ def cmd_in(H, b, a):
                         ask.add(uid)
                     continue
                 try:
-                    card = {"ratings": {m: {q: r[q] for q in ("score", "why") if q in r} for m, r in c["ratings"].items()}, "call": c.get("call")}
+                    card = {"ratings": {m: {q: r[q] for q in ("score", "why") if q in r} for m, r in c["ratings"].items() if m in v["covers"] or m not in {q["key"] for q in b.jobs[x["job"]]["musts"]}}, "call": c.get("call")}
                     if str(c.get("note") or "").strip():
                         card["note"] = c["note"]
                     old = v["cards"][-1] if v["cards"] else None

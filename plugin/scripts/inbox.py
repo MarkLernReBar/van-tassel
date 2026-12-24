@@ -1,6 +1,6 @@
 """Turns a jobs inbox into applications. It reads mail that was already fetched or saved (.eml, .mbox, or the JSON a mail
 connector returns); it never opens a mailbox itself. First a plan to look over, then the filing."""
-import argparse, email, email.policy, hashlib, html, json, mailbox, os, re, shutil
+import argparse, base64, binascii, email, email.policy, hashlib, html, json, mailbox, os, re, shutil
 from datetime import datetime, timezone
 from email.utils import getaddresses, parsedate_to_datetime
 
@@ -27,6 +27,8 @@ def plain(h):
 
 def person_of(s):
     if isinstance(s, dict):
+        if isinstance(s.get("emailAddress"), dict):  # Outlook puts it one level down
+            s = s["emailAddress"]
         s = f"{s.get('name') or s.get('displayName') or ''} <{s.get('email') or s.get('address') or s.get('emailAddress') or ''}>"
     if isinstance(s, list):
         s = s[0] if s and isinstance(s[0], str) else person_of(s[0]) if s else ""
@@ -72,13 +74,50 @@ def from_eml(m, H):
             "auto": bool(re.search("auto-", g("Auto-Submitted"), re.I)) or bool(g("X-Autoreply")) or g("Precedence").lower() in ("bulk", "junk", "auto_reply"), "list": bool(g("List-Unsubscribe") or g("List-Id"))}
 
 
+def b64(s):
+    try:
+        return base64.urlsafe_b64decode(str(s).replace("+", "-").replace("/", "_") + "=" * (-len(str(s)) % 4))
+    except (binascii.Error, ValueError):
+        return b""
+
+
+def from_gmail(x):
+    """Gmail's own API nests a message in parts. The same thing, in the shape a connector gives it."""
+    head = {h.get("name", "").lower(): h.get("value", "") for h in x["payload"].get("headers") or [] if isinstance(h, dict)}
+    out = {"id": x["id"], "labelIds": x.get("labelIds"), "from": head.get("from"), "replyTo": head.get("reply-to"), "subject": head.get("subject"), "date": x.get("internalDate") or head.get("date"), "attachments": [], "headers": head}
+    todo = [x["payload"]]
+    while todo:
+        p = todo.pop(0)
+        todo = list(p.get("parts") or []) + todo
+        data = (p.get("body") or {}).get("data")
+        if p.get("filename"):
+            out["attachments"].append({"filename": p["filename"], **({"contentBytes": data} if data else {})})
+        elif data and p.get("mimeType") in ("text/plain", "text/html"):
+            k = "plaintextBody" if p["mimeType"] == "text/plain" else "htmlBody"
+            out[k] = out.get(k, "") + b64(data).decode("utf-8", "replace")
+    out.setdefault("plaintextBody", "")
+    return out
+
+
 def from_json(x, folder, H):
-    """A message as a mail connector gives it. Its attachments are looked for in a folder named after its id."""
+    """A message as a mail connector gives it (Gmail's or Outlook's, or either one's API). Its attachments are looked for in a
+    folder named after its id."""
+    if isinstance(x.get("payload"), dict):
+        x = from_gmail(x)
+    head = x.get("headers") if isinstance(x.get("headers"), dict) else {}
+    if isinstance(x.get("internetMessageHeaders"), list):
+        head = {str(h.get("name")).lower(): h.get("value", "") for h in x["internetMessageHeaders"] if isinstance(h, dict)}
+    body = x.get("body")
+    if isinstance(body, dict):
+        rich = str(body.get("contentType") or body.get("type")).lower() == "html"
+        body = plain(body.get("content") or "") if rich else body.get("content") or ""
+    # a list of messages often comes with only the first line or two of each
+    short = not any(k in x for k in ("plaintextBody", "body", "htmlBody", "attachments", "attachmentIds")) and bool(x.get("snippet") or x.get("bodyPreview") or "subject" not in x)
     names = x.get("addressDisplayNames") or {}
     who = person_of(x.get("sender") or x.get("from"))
     if not who[0] and isinstance(names, dict):
         who = (str(names.get(who[1]) or ""), who[1])
-    d, raw = None, x.get("date") or x.get("receivedAt") or x.get("internalDate")
+    d, raw = None, x.get("date") or x.get("receivedAt") or x.get("receivedDateTime") or x.get("internalDate")
     try:
         d = datetime.fromtimestamp(int(raw) / 1000, timezone.utc) if str(raw).isdigit() else datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
     except ValueError:
@@ -93,9 +132,15 @@ def from_json(x, folder, H):
     for f in sorted(os.listdir(at)) if os.path.isdir(at) else []:
         with open(os.path.join(at, f), "rb") as h:
             files.append((f, h.read()))
+    for f in x.get("attachments") or []:
+        if isinstance(f, dict) and f.get("contentBytes") and (f.get("filename") or f.get("name")):
+            files.append((f.get("filename") or f["name"], b64(f["contentBytes"])))
     listed = [a.get("filename") or a.get("name") or "" for a in x.get("attachments") or [] if isinstance(a, dict)]
-    return {"id": i, "from": who, "reply": person_of(x.get("replyTo")), "subject": " ".join(str(x.get("subject") or "").split()), "at": d, "body": x.get("plaintextBody") or x.get("body") or plain(x.get("htmlBody") or ""), "files": files,
-            "missing": [n for n in listed if n.lower().endswith(DOCS) and n not in [f for f, _ in files]], "auto": False, "list": False, "sent": "SENT" in (x.get("labelIds") or [])}
+    if x.get("hasAttachments") and not listed and not files:
+        listed = ["the attachments.pdf"]
+    return {"id": i, "from": who, "reply": person_of(x.get("replyTo")), "subject": " ".join(str(x.get("subject") or "").split()), "at": d, "body": x.get("plaintextBody") or body or plain(x.get("htmlBody") or "") or x.get("snippet") or x.get("bodyPreview") or "", "files": files, "short": short,
+            "missing": [n for n in listed if n.lower().endswith(DOCS) and n not in [f for f, _ in files]], "sent": "SENT" in (x.get("labelIds") or []),
+            "auto": bool(re.search("auto-", str(head.get("auto-submitted")), re.I)) or str(head.get("precedence")).lower() in ("bulk", "junk", "auto_reply"), "list": bool(head.get("list-unsubscribe") or head.get("list-id"))}
 
 
 def messages(paths, H):
@@ -118,7 +163,7 @@ def messages(paths, H):
                 y = stack.pop()
                 if isinstance(y, list):
                     stack += reversed(y)
-                elif isinstance(y, dict) and "id" in y and ("subject" in y or "sender" in y or "plaintextBody" in y) and "messages" not in y:
+                elif isinstance(y, dict) and "id" in y and ("subject" in y or "sender" in y or "plaintextBody" in y or isinstance(y.get("payload"), dict)) and "messages" not in y:
                     L.append(from_json(y, os.path.dirname(os.path.abspath(p)), H))
                 elif isinstance(y, dict):
                     stack += [v for v in y.values() if isinstance(v, (dict, list))]
@@ -200,6 +245,8 @@ def look(H, b, m, store):
         return skip("you sent it")
     if m["auto"] or re.match(r"(?i)\s*(automatic reply|auto(?:matic)?[- ]?reply|out of (?:the )?office|undeliverable|delivery status|mail delivery|(?:accepted|declined|tentative|canceled|updated invitation|invitation):)", subject):
         return skip("an automatic message")
+    if m.get("short"):
+        return dict(e, why="only a preview of this one was saved, so a request for no AI could be missed. Fetch the whole message, and run this again")
     fw = forwarded(body) if inside or re.match(r"(?i)\s*(fwd?|wg|tr|rv):", subject) else None
     if fw:
         by = n or a
@@ -238,7 +285,7 @@ def look(H, b, m, store):
             e["papers"] = [keep(store, m, f, raw) for f, raw in docs]
         return e
     if m.get("missing"):
-        return dict(e, why=f"download {', '.join(m['missing'])} into a folder named {m['id']} beside the message, and run this again")
+        return dict(e, why=f"download {', '.join(m['missing']).replace('the attachments.pdf', 'its attachments')} into a folder named {m['id']} beside the message, and run this again")
     if m["list"] and not board:
         return skip("a newsletter or mailing list")
     d = os.path.join(store, key(m["id"]))
@@ -274,7 +321,7 @@ def look(H, b, m, store):
         return dict(e, why="looks like an agency offering people. Their fee terms may apply once you open a resume")
     if not docs and not applying:
         return skip("not an application")
-    if len(re.findall(r"\w+", words)) >= 25 and "letter" not in e and not board and not fw:
+    if len(re.findall(r"\w+", words)) >= (25 if docs else 5) and "letter" not in e and not board and not fw:
         os.makedirs(d, exist_ok=True)
         e["letter"] = os.path.join(d, "message.txt")
         H.put(e["letter"], words + "\n")

@@ -40,4 +40,6 @@ Before `today`, before a debrief, or when the user asks:
 3. An ASK about a different name is for the user: a married name or a second account is fine, and then `--trust <id>`. Never decide that yourself.
 4. Send interviews out again, so the page shows what is in.
 
+If someone says theirs won't send, the page tells them why. "Only look" means they were shared in as a Viewer: they need Contributor. What they wrote stays on their device meanwhile.
+
 An interviewer can change theirs until the application closes. The next time you bring them in, the change comes too, and is marked if it was made after everyone's were in.

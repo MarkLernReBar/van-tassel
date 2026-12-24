@@ -35,8 +35,9 @@ textarea{display:block;width:100%;min-height:92px;resize:vertical;border:1px sol
 {
 const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),C=window.claude;
 const LV=['','No sign of it','Some, not enough','Meets it','Well beyond it'];
-let db,uid,me='',team=null,kits=null,mine=null,open_=null,D={},sample=null,talk=null,talking=false,busy=false;
-const keep={get(k){try{return JSON.parse(localStorage.getItem('vt-'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('vt-'+k):localStorage.setItem('vt-'+k,JSON.stringify(v))}catch{}}};
+let db,uid,me='',team=null,kits=null,mine=null,open_=null,cur=null,D={},sample=null,talk=null,talking=false,busy=false;
+const keep={get(k){try{return JSON.parse(localStorage.getItem('vt-'+k))}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('vt-'+k):localStorage.setItem('vt-'+k,JSON.stringify(v));return true}catch{return false}}};
+const soon=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'slow'}),ms))]); // a phone that loses its signal gets no answer at all
 const say=t=>{const l=$('load');if(l)l.textContent=t};
 const T=k=>k.utc?new Date(k.utc):new Date(k.at.replace(' ','T'));
 const when=k=>{const d=T(k),n=new Date(),x=new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()),i=Math.round(x/864e5),h=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
@@ -44,7 +45,7 @@ const when=k=>{const d=T(k),n=new Date(),x=new Date(d.getFullYear(),d.getMonth()
 const fold=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
 function list(){
-  open_=null;$('go').hidden=true;$('back').hidden=true;
+  open_=cur=null;$('go').hidden=true;$('back').hidden=true;
   const L=Object.entries(kits).map(([id,k])=>({id,...k})).filter(k=>k.who==me).sort((a,b)=>T(a)-T(b)),now=Date.now();
   const past=L.filter(k=>T(k)<=now),owe=past.filter(k=>!mine[k.id]&&!k.in),done=past.filter(k=>mine[k.id]||k.in).reverse(),next=L.filter(k=>T(k)>now);
   const name=(team.team.find(t=>t.id==me)||{}).name||'';
@@ -58,14 +59,14 @@ function list(){
   if($('notme'))$('notme').onclick=who;
 }
 function who(){
-  open_='?';$('go').hidden=true;$('back').hidden=!me;$('head').textContent='Which one is you?';$('sub').textContent=team.name;
+  open_='?';cur=null;$('go').hidden=true;$('back').hidden=!me;$('head').textContent='Which one is you?';$('sub').textContent=team.name;
   $('main').innerHTML=team.team.map(t=>`<button class="li" data-t="${E(t.id)}"><b>${E(t.name)}</b></button>`).join('')+'<p class="dim" style="margin-top:24px">Your name in Claude goes with everything you send, so the person hiring can see it is really from you.</p>';
   for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{me=b.dataset.t;keep.set('me'+uid,me);list()};
 }
-function blank(k){const c=mine[k.id];return c?JSON.parse(JSON.stringify(c)):{ratings:{},call:null,note:'',tell:''}}
+function blank(id){const c=mine[id];return c?JSON.parse(JSON.stringify(c)):{ratings:{},call:null,note:'',tell:''}}
 function show(id){
   const k=kits[id];if(!k)return list();
-  open_=id;const ahead=T(k)>Date.now();D=keep.get(uid+id)||blank(k);D.ratings=D.ratings||{};
+  open_=id;cur=k;$('main').inert=false;const ahead=T(k)>Date.now(),kept=keep.get(uid+id),sent=mine[id];D=kept&&!(sent&&Date.parse(sent.at)>(kept.at||0))?kept:blank(id);D.ratings=D.ratings||{};
   $('back').hidden=false;$('head').textContent=k.name;$('sub').textContent=`${k.iv} for ${k.job}. ${when(k)}, ${k.minutes} minutes`;
   const must=(m,n)=>{const r=D.ratings[m.key]||{},t=`<legend>${E(m.what)}</legend><div>${m.good?`<p class="hint">Good looks like: ${E(m.good)}</p>`:''}${m.quote?`<p class="hint">Their papers say: “${E(m.quote)}”</p>`:m.shown=='no'?'<p class="hint">Their papers don’t show it.</p>':''}${m.ask?`<p class="hint">Worth asking: ${E(m.ask)}</p>`:''}`;
     if(ahead)return`<fieldset>${t}</div></fieldset>`;
@@ -80,12 +81,13 @@ function show(id){
    <fieldset id="fc"><legend>Would you hire them for this job?</legend><div><div class="pick two" role="radiogroup" aria-label="Would you hire them?">${[['yes','Yes'],['no','No']].map(([v,l])=>`<label><input type="radio" name="call" id="call-${v}" value="${v}" ${D.call==v?'checked':''}>${l}</label>`).join('')}</div>
    <textarea id="note" aria-label="Anything else" placeholder="Anything else, such as what to ask next. You can leave this empty." maxlength="4000">${E(D.note)}</textarea><p class="bad" id="ec" role="alert"></p><label class="skip" id="sure" hidden><input type="checkbox" id="ok">Those words are about the job itself</label></div></fieldset>`);
   $('go').hidden=ahead;scrollTo(0,0);if(ahead)return;
-  $('main').oninput=()=>{read();keep.set(uid+id,D);count()};
+  $('main').oninput=()=>{read();D.at=Date.now();stays=keep.set(uid+id,D);count()};
   k.musts.forEach((m,n)=>{$('x'+n).onchange=()=>{if($('x'+n).checked)for(let i=1;i<5;i++)$(`s${n}-${i}`).checked=false};for(let i=1;i<5;i++)$(`s${n}-${i}`).onchange=()=>{$('x'+n).checked=false}});
   $('sort').onclick=()=>sort(k);$('mic').onclick=mic;count();
 }
+let stays=true;
 function read(){
-  const k=kits[open_];if(!k||!$('note'))return;
+  const k=cur;if(!k||!$('note'))return;
   k.musts.forEach((m,n)=>{const p=document.querySelector(`[name=s${n}]:checked`),w=$('w'+n).value.trim();const r={};if(p)r.score=+p.value;else if($('x'+n).checked)r.score=null;if(w)r.why=$('w'+n).value;if(Object.keys(r).length)D.ratings[m.key]=r;else delete D.ratings[m.key]});
   const c=document.querySelector('[name=call]:checked');D.call=c?c.value:null;D.note=$('note').value;D.tell=$('t').value;
 }
@@ -104,21 +106,28 @@ function wrong(k){ // [[error field, words]], in page order
   const b=off(D.note);if(never(D.note))out.push(['ec',`“${never(D.note)[0]}” can’t be kept. Take it out.`]);else if(b){flag=true;if(!$('ok').checked)out.push(['ec',`“${b[1]}” reads as ${b[0]}. Take it out if it isn’t about the work.`])}
   $('sure').hidden=!flag;return out;
 }
-function count(){const k=kits[open_];const n=k.musts.filter(m=>!('score' in (D.ratings[m.key]||{}))).length+(D.call?0:1);$('left').textContent=n?`${n} ${n==1?'answer':'answers'} to go`:'Ready to send'}
+function count(){const k=cur;if(!k)return;const n=k.musts.filter(m=>!('score' in (D.ratings[m.key]||{}))).length+(D.call?0:1);$('left').textContent=n?`${n} ${n==1?'answer':'answers'} to go`:'Ready to send'}
 async function send(){
-  if(busy)return;const id=open_,k=kits[id];read();
+  if(busy||!cur)return;const id=open_,k=cur;read();
   for(const p of document.querySelectorAll('.bad'))p.textContent='';
   const W=wrong(k);if(W.length){for(const[f,t]of W)if(!$(f).textContent)$(f).textContent=t;$(W[0][0]).closest('fieldset').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});$('left').textContent='Not sent yet';return}
   const card={who:me,at:new Date().toISOString(),ratings:{},call:D.call,note:(D.note||'').trim()};
   for(const m of k.musts){const r=D.ratings[m.key];card.ratings[m.key]={score:r.score??null,why:(r.why||'').trim()}}
   if(!$('sure').hidden&&$('ok').checked)card.sure=true;
-  busy=true;$('send').disabled=true;$('left').textContent='Sending…';if(talking)talk.stop();
+  busy=true;$('send').disabled=true;$('left').textContent='Sending…';$('main').inert=true;if(talking)talk.stop();
   try{
-    const doc=db.doc('cards/'+uid),s=await doc.get();
-    if(s.exists)await doc.update({[id]:card});else await doc.set({[id]:card});
-    mine={...mine,[id]:card};keep.set(uid+id,null);list();scrollTo(0,0);$('sub').textContent=`Sent. ${k.name}’s scorecard is in`;
-  }catch(e){$('left').textContent=/denied|forbid|not.?found|not.?granted/i.test(e&&e.code)?'You can only look at this page. Ask its owner to make you a Contributor.':'It didn’t send. What you wrote is kept on this device: try again.'}
-  busy=false;$('send').disabled=false;
+    const doc=db.doc('cards/'+uid),s=await soon(doc.get());
+    if(!s.exists&&s.metadata&&s.metadata.fromCache)throw{code:'unavailable'}; // not known to be empty, and set would replace what is there
+    if(new Blob([JSON.stringify({...(s.data()||{}),[id]:card})]).size>25e4)throw{code:'quota_exceeded'};
+    const go=()=>soon(s.exists?doc.update({[id]:card}):doc.set({[id]:card}));
+    await go().catch(async e=>{if(!e||e.code!='unavailable')throw e;await new Promise(r=>setTimeout(r,600+Math.random()*900));return go()});
+    mine={...mine,[id]:card};keep.set(uid+id,null);if(open_==id||!open_){list();scrollTo(0,0);$('sub').textContent=`Sent. ${k.name}’s scorecard is in`}
+  }catch(e){
+    const c=e&&e.code,why=/invalid|denied|forbid|not.?granted/i.test(c)?'You can only look at this page. Ask its owner to make you a Contributor, then send it again.':c=='quota_exceeded'?'This page is full. Ask its owner to bring the scorecards in and clear it.':c=='revoked'||/capability/.test(c)?'This page lost its connection. Open it again to send this.':'It didn’t send. Check your connection and try again.';
+    if(open_==id)$('left').textContent=why+(stays?' What you wrote is kept on this device.':' Keep this page open: this browser can’t keep what you wrote.');
+    else if(!open_)$('sub').textContent=`${k.name}’s scorecard didn’t send. Open it to try again`;
+  }
+  busy=false;$('send').disabled=false;$('main').inert=false;
 }
 async function sort(k){
   read();const t=(D.tell||'').trim();$('te').textContent='';
@@ -130,7 +139,7 @@ async function sort(k){
     const hay=fold(t);let put=0;
     k.musts.forEach((m,n)=>{const have=$('w'+n).value,X=(Array.isArray(r&&r[m.key])?r[m.key]:[]).filter(x=>typeof x=='string'&&fold(x)&&(' '+hay+' ').includes(' '+fold(x)+' ')&&!fold(have).includes(fold(x)));
       if(X.length){$('w'+n).value=[have.trim(),...X.map(x=>x.trim())].filter(Boolean).join(' ').slice(0,2000);put++}});
-    $('te').textContent=put?'':'Nothing in there fits a heading. Write under each one instead.';read();keep.set(uid+id,D);count();
+    $('te').textContent=put?'':'Nothing in there fits a heading. Write under each one instead.';read();D.at=Date.now();stays=keep.set(uid+id,D);count();
     if(put)document.querySelector('fieldset[data-m]').scrollIntoView({block:'start'});
   }catch(e){if(open_==id)$('te').textContent=e&&e.code=='not_granted'?'Sorting is off for you. Write under each heading instead.':'That didn’t work. Try again, or write under each heading.'}
   b.disabled=false;b.textContent='Sort my words';
@@ -159,6 +168,8 @@ async function start(){
   db.doc('meta/team').onSnapshot(s=>{if(s.exists)team=s.data();else if(!s.metadata.fromCache)team=team||{};go()},bad);
   db.collection('kits').onSnapshot(s=>{if(s.metadata.fromCache&&!s.docs.length&&!kits)return;kits=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]).filter(([,k])=>k.at&&k.musts));if(!s.metadata.fromCache)tidy();go()},bad);
   db.doc('cards/'+uid).onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;mine=s.exists?{...s.data()}:{};go()},bad);
+  // an interview starts while the phone is in a pocket: look at the clock again when the page is back in view
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!='visible'||!kits||!mine)return;if(!open_)go();else if(cur&&$('go').hidden&&T(cur)<=Date.now())show(open_)});
   C.use('sample').then(s=>{sample=s;if(s&&$('sort')){$('sort').hidden=false;$('tell').hidden=false}});
   C.use('dictation').then(d=>{talk=d;if(!d)return;
     const put=t=>{if($('t')){$('t').value=base+t;$('main').oninput()}};

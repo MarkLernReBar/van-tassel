@@ -24,7 +24,7 @@ Write musts as things a person has done or can do. Not years of experience, not 
 `H job job.json --by Dana` (or `-` to read from standard input). Only `title` is needed at first; change it later with `--id`.
 
 ```json
-{"title": "Dispatch Operations Lead", "place": "Akron, Ohio", "type": "FULL_TIME",
+{"title": "Dispatch Operations Lead", "place": "Akron, Ohio", "country": "US", "type": "FULL_TIME",
  "pay": {"min": 78000, "max": 94000, "unit": "YEAR"}, "lead": "Dana Whitlock", "openings": 1, "apply_by": "2027-02-15",
  "about": "Two or three plain sentences: what this is and why it matters.",
  "do": ["Run the night desk and its six dispatchers"],
@@ -34,6 +34,7 @@ Write musts as things a person has done or can do. Not years of experience, not 
            "ask": ["Tell me about the biggest desk you have run. Who was on it?"]}]}
 ```
 
+- `country` is two letters. Google's job search leaves out a posting without one.
 - Fully remote: `"remote": true, "countries": ["USA"]`. Hybrid is a `place`.
 - `stages` starts as new, screen, interviews, offer. Change it only if they work differently: `[{"name": "work sample", "days": 5}]`, where `days` is how long someone may wait there.
 - **The plan.** Each must is tested by at least one interview, the important ones by two different people, and no interview tests more than three. Everyone gets the same questions. Ask for something that happened or something to do, not for an opinion of themselves. Four interviews are usually one too many.

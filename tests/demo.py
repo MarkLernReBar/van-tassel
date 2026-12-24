@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugin", "scripts"))
 import hire
 
-JOB = {"title": "Dispatch Operations Lead", "place": "Akron, Ohio", "type": "FULL_TIME", "pay": {"min": 78000, "max": 94000, "unit": "YEAR"}, "status": "open", "lead": "Dana Whitlock",
+JOB = {"title": "Dispatch Operations Lead", "place": "Akron, Ohio", "country": "US", "type": "FULL_TIME", "pay": {"min": 78000, "max": 94000, "unit": "YEAR"}, "status": "open", "lead": "Dana Whitlock",
        "about": "Our night desk moves 140 trucks before most people are awake. You would run it: six dispatchers, one wall of screens, and the final say when the weather turns.",
        "do": ["Run the night desk and its six dispatchers", "Decide what moves, what waits and who gets the call", "Fix one thing a month that wakes people up for no reason"],
        "musts": [{"key": "dispatch", "what": "Has run live dispatch for 50 or more vehicles", "good": "Names the fleet size, the shift, and a night it went wrong"},
