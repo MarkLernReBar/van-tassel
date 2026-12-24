@@ -171,6 +171,45 @@ class Tough(test_hire.Base):
         self.assertRegex(o, r"ASK\b")
         self.assertIn("preview", o)
 
+    def test_what_the_bike_shop_ran_into(self):
+        """A trial by a fresh Claude, December 2026."""
+        def ms(i, name, a, sub, body):
+            return {"id": i, "subject": sub, "from": {"emailAddress": {"name": name, "address": a}}, "receivedDateTime": "2027-01-13T10:00:00Z", "body": {"contentType": "text", "content": body}}
+        o = self.mail([ms("m1", "Moe, Liv", "liv@x.example", "Re: next steps", "I have another offer and must answer by Friday. Any news?"), ms("m2", "Kit Brown", "kit@x.example", "work", "I would like to be considered for the baker job, I ran a kitchen for six years."),
+                       ms("m3", "Tom Hale", "tom@x.example", "Application: Baker", "Please have a person read this and don't put my application through any AI."), ms("m4", "Liv Moe", "other@y.example", "Hi again", "Is there any news for me?")])
+        self.assertRegex(o, "REPLY Liv Moe")
+        self.assertRegex(o, "ASK Kit Brown.*needs a resume")
+        self.assertRegex(o, "ASK Liv Moe.*has this name but not this address")
+        p = os.path.join(self.d, ".mail", "plan.json")
+        L = json.loads(slurp(p))
+        for e in L:
+            if e["name"] in ("Kit Brown", "Tom Hale"):
+                e["do"] = "file"
+            elif e["mail"] == "m4":
+                e.update(do="note", who="liv-moe", text="")
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(L, f)
+        self.assertIn("what did they write", self.H("inbox", "--save", "--by", "ada"))
+        self.assertIn("a kitchen for six years", self.H("read", "kit"))
+        self.no("read without AI", "read", "tom")
+        self.H("move", "liv", "screen", "--by", "ada")
+        o = self.H("today")
+        self.assertRegex(o, 'Liv Moe.*no answer kept: "I have another offer and must answer by Friday')
+        self.assertRegex(o, "Tom Hale.*Asked for no AI")
+
+    def test_brought_over_and_never_read(self):
+        c = self.f("c.csv", "Name,Email,Job,Stage,Status\nAnn Ek,ann@x.example,Baker,Phone screen,active\nBo Ek,bo@x.example,Baker,Offer,hired\n")
+        o = self.H("import", c, "--save", "--by", "ada")
+        self.assertIn("phone screen as screen", o)
+        self.assertRegex(o, "ASK Baker has 1 opening")
+        self.assertNotIn("Applied to hired", self.H("report"))
+        self.no("no sign here that anyone read", "close", "ann", "--as", "rejected", "--must", "bread", "--why", "Not enough baking on file", "--by", "ada")
+        self.assertIn("ONLY THE PAPERS SAY SO", self.H("close", "ann", "--as", "rejected", "--must", "bread", "--why", "Not enough baking on file", "--read-by", "odd", "--by", "ada"))
+
+    def test_schools_are_covered(self):
+        o = papers.blind("EDUCATION\nBSc Physics, University of Pune, 2015\nHoward University\nWORK\nTaught shop at Akron High School", "Ann Ek")
+        self.assertNotRegex(o, "Pune|Howard|2015")
+
 
 if __name__ == "__main__":
     unittest.main()

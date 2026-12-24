@@ -167,7 +167,7 @@ class Small(Base):
         c = re.search(r"c-[0-9a-f]{5}", o)[0]
         o = self.H("found", c, "-", "--by", "ada", data=[{"must": "bread", "shown": "yes", "quote": "Baked rye for Fram bakery"}, {"must": "early", "shown": "no"}])
         self.assertNotIn("Liv", o)
-        self.assertIn("Everyone's papers have been read", self.H("read", "--next", "baker"))
+        self.assertIn("Nothing left here", self.H("read", "--next", "baker"))
 
     def test_a_no_is_about_the_job(self):
         for w in ("Too old for the pace here", "She is pregnant and we are busy", "Not a culture fit for us", "Her accent is hard to follow", "They are overqualified for this"):
@@ -277,7 +277,7 @@ class Small(Base):
     def test_read_by_a_person(self):
         self.H("by-hand", "liv", "--by", "ada")
         self.no("without AI", "read", "liv")
-        self.assertIn("Everyone's papers", self.H("read", "--next", "baker"))
+        self.assertIn("Asked for no AI, so a person has to read theirs: Liv Moe", self.H("read", "--next", "baker"))
         self.assertIn("read it yourself", self.H("today"))
 
     @unittest.skipIf(hire.zone("Asia/Tokyo") is None, "no zone data: Python 3.8, or Windows")
@@ -331,7 +331,7 @@ class Files(Base):
         self.assertRegex(self.H("import", p), "Would save: 2 new people, 2 new jobs(.|\n)*SKIPPED row 4: no name(.|\n)*Nothing was saved")
         self.assertIn("Lacking", self.H("import", p, "--save") + self.H("show", "raj"))
         b = hire.Book(self.d)
-        self.assertEqual((b.app("maya")["stage"], b.app("maya")["applied"], b.people["raj-rao"]["emails"]), ("phone interview", "2026-03-14", ["raj@w.example"]))
+        self.assertEqual((b.app("maya")["stage"], b.app("maya")["applied"], b.people["raj-rao"]["emails"]), ("screen", "2026-03-14", ["raj@w.example"]))
         self.assertEqual([s["name"] for s in b.jobs["engineer"]["stages"]][-1], "offer")
         self.assertNotIn("not told", self.H("today"))
         q = self.f("amb.csv", "Name,Job,Applied\nA B,Engineer,03/04/2026\n")
@@ -420,7 +420,7 @@ class Trial(Base):
         p = self.f("old.csv", "Name,Email,Job,Stage,Status,Applied\nHal Dorsey,hal@x.example,Vet Tech,phone,active,2026-11-20\nMina Vogt,mina@x.example,Vet Tech,phone,rejected,2026-11-05\n")
         self.assertIn("Would save", self.H("import", p))
         self.H("import", p, "--by", "ada", "--save")
-        self.assertRegex(self.H("today"), r"Brought over.*\n  Hal Dorsey, Vet Tech: in phone, applied 2026-11-20")
+        self.assertRegex(self.H("today"), r"Brought over.*\n  Hal Dorsey, Vet Tech: in screen, applied 2026-11-20")
         o = self.H("show", "mina")
         self.assertIn("before it was brought over", o)
         self.assertNotIn("Ada", o)

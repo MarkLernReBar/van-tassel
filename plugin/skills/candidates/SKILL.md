@@ -25,14 +25,14 @@ description: >
 
 1. **Fetch.** With a mail connector, search the address people apply to (`apply` in `H config`), and each open job's title, since the last time. Get each one whole, by its id: a search gives only previews, and one of those can't be filed. Gmail and Outlook both work. Save each message as the connector gave it, `mail/<name>.json`, and its attachments in `mail/<message id>/`, in a temporary folder outside the hiring folder. Exported .eml and .mbox files work as they are.
 2. **Look.** `H inbox mail` sorts it and files nothing: FILE is an application, REPLY is a candidate writing back, ASK needs a decision, SKIP is noise. Mail already dealt with is left out, so looking back too far does no harm.
-3. **Sort out the ASKs** in the plan file it names. For each, fill in what is missing from the message itself (`name`, `email`, `job` as its id, `on`) and set `do` to `file`, `note` or `skip`. Job boards often hide the address: leave `email` empty and say so. For a scan, read it, write its words to a file, and name that in `resume_text`. Agencies, people who share a name, and anyone whose job you can't tell: ask the user, all in one question.
+3. **Sort out the ASKs** in the plan file it names. For each, fill in what is missing from the message itself (`name`, `email`, `job` as its id, `on`; for a note, `who` as their id on file, and `text`, what they wrote) and set `do` to `file`, `note` or `skip`. Job boards often hide the address: leave `email` empty and say so. For a scan, read it, write its words to a file, and name that in `resume_text`. Agencies, people who share a name, and anyone whose job you can't tell: ask the user, all in one question.
 4. **File.** `H inbox --save --by Dana`, then delete the temporary folder. Say how many were filed, who wrote back and what they need, and what you left alone. Never reply to anyone yourself.
 
-`ASKED FOR NO AI` means what it says: don't open those papers. Someone who seems to be pulling out is still open until the user says so (decide skill).
+`ASKED FOR NO AI` means what it says: don't open those papers. Watch for it yourself too: the script knows the usual ways of asking, not every one, and you see a message before it does. Someone who seems to be pulling out is still open until the user says so (decide skill).
 
 ## Read them, without knowing who
 
-`H read --next dispatch` gives the next unread application with a code for a name, and names, contact details, links and school years covered. Read to the end (it says MORE when there is more), then save:
+`H read --next dispatch` gives the next unread application with a code for a name, and names, contact details, links, and schools and their years covered. Read to the end (it says MORE when there is more), then save:
 
 `H found c-71404 found.json --by Dana`
 

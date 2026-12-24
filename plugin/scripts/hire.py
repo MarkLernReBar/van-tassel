@@ -322,7 +322,7 @@ class Book:
             return
         self.of_who[e["who"]].append(e["app"])
         self.apps[e["app"]] = {"id": e["app"], "who": e["who"], "job": e["job"], "source": e.get("source"), "applied": e["on"], "stage": e["stage"], "since": e.get("since") or e["on"],
-                               "path": [[e["on"], e["stage"]]], "touched": e.get("since") or e["on"], "outcome": None, "told": None, "found": {}, "offer": None, "fresh": False, "wrote": None, "imported": e.get("imported", False)}
+                               "path": [[e["on"], e["stage"]]], "touched": e.get("since") or e["on"], "outcome": None, "told": None, "found": {}, "offer": None, "fresh": False, "wrote": None, "said": "", "imported": e.get("imported", False)}
 
     def on_paper(self, e):
         self.people[e["who"]]["papers"].append({k: e[k] for k in ("paper", "kind", "name")})
@@ -334,7 +334,7 @@ class Book:
             for a in (self.apps[i] for i in self.of_who[e["who"]]):
                 if not e.get("app") or a["id"] == e["app"]:
                     if e["kind"] == "received":
-                        a["wrote"] = n["on"]
+                        a["wrote"], a["said"] = n["on"], n["text"]
                     else:
                         a["wrote"], a["touched"] = None, max(a["touched"], n["on"])
 
@@ -345,11 +345,11 @@ class Book:
     def on_stage(self, e):
         a = self.apps[e["app"]]
         on = when(e)
-        a.update(stage=e["to"], since=on, touched=max(a["touched"], on), fresh=False, wrote=None)
+        a.update(stage=e["to"], since=on, touched=max(a["touched"], on), fresh=False)  # moving someone on doesn't answer what they wrote
         a["path"].append([on, e["to"]])
 
     def on_close(self, e):
-        self.apps[e["app"]].update(outcome=e["as"], closed=e.get("on") or when(e), why=e.get("why"), must=e.get("must"), closed_by=None if e.get("imported") else e["by"], told=e.get("told"))
+        self.apps[e["app"]].update(outcome=e["as"], closed=e.get("on") or when(e), why=e.get("why"), must=e.get("must"), closed_by=None if e.get("imported") else e["by"], told=e.get("told"), undated=e.get("undated", False))
 
     def on_reopen(self, e):
         a = self.apps[e["app"]]
@@ -959,7 +959,11 @@ def cmd_read(b, a):
         j = b.job(a.next)
         L = sorted((x for x in b.apps.values() if x["job"] == j["id"] and not x["outcome"] and not x["found"] and b.people[x["who"]]["papers"] and not b.people[x["who"]].get("by_hand")), key=lambda x: (x["applied"], code(x)))
         if not L:
-            print("Everyone's papers have been read")
+            left = [x for x in b.apps.values() if x["job"] == j["id"] and not x["outcome"] and not x["found"]]
+            print("Nothing left here for you to read")
+            for w, L in (("asked for no AI, so a person has to read theirs", [x for x in left if b.people[x["who"]].get("by_hand")]), ("no papers on file", [x for x in left if not b.people[x["who"]].get("by_hand")])):
+                if L:
+                    print(f"{w[0].upper()}{w[1:]}: {', '.join(b.name(x) for x in L)}")
             return
         x = L[0]
         print(f"{many(len(L), 'application')} to read. This one is {b.code(x)}: save what you find with found {b.code(x)}\n")
@@ -1117,8 +1121,8 @@ def cmd_close(b, a):
             e["must"] = a.must
             f = x["found"].get(a.must) or {}
             S = [r_["score"] for v in b.of(x) for c in v["cards"][-1:] for k, r_ in c["ratings"].items() if k == a.must and r_["score"]]
-            if not x["found"] and not b.of(x) and not x["imported"] and not a.read_by:
-                raise Oops("there is no sign that anyone read this application" + (". They asked for no AI, so a person has to" if b.people[x["who"]].get("by_hand") else "") + ". Read it first (candidates skill), or say who did: --read-by")
+            if not x["found"] and not b.of(x) and not a.read_by:
+                raise Oops("there is no sign " + ("here " if x["imported"] else "") + "that anyone read this application" + (". They asked for no AI, so a person has to" if b.people[x["who"]].get("by_hand") else "") + ". Read it first (candidates skill), or say who did: --read-by")
             if a.read_by:
                 e["read_by"] = b.mate(a.read_by)
             if (S and min(S) >= 3 or not S and f.get("shown") == "yes") and not a.even_so:
@@ -1148,6 +1152,8 @@ def cmd_close(b, a):
     print(f"{b.name(x)}: {a.how}")
     if a.how == "rejected":
         print("READ IT AGAIN: is that reason what they did or didn't show for " + (a.must or "the job") + ", and would you give it to anyone? If it is about who they are, or stands in for that, undo it now")
+        if not a.filled and not b.of(x) and (x["found"].get(a.must) or {}).get("shown") != "yes":
+            print(f"ONLY THE PAPERS SAY SO: nobody asked them about {a.must}, and papers that don't mention something don't show it is missing")
         print("They haven't been told. Draft it, and once it is sent: told " + x["id"])
         for v in b.of(x):
             if v["at"] > now().isoformat(" ")[:16]:
@@ -1443,11 +1449,17 @@ def cmd_show(b, a):
         print(f"\n{n['on']}, {b.team.get(n['by'], {}).get('name', n['by'])}, {n['kind']}: {n['text']}")
 
 
+def short(s, n=90):
+    s = " ".join(s.split())
+    return s if len(s) <= n else s[:n].rsplit(" ", 1)[0] + "..."
+
+
 def todo(b):
     """Everything somebody is waiting for, as (kind, text, app id). Oldest first within a kind."""
     T, clock, out = str(today()), now().isoformat(" ")[:16], collections.OrderedDict((k, []) for k in ("offer", "wrote", "card", "no", "decide", "wait", "brought", "read", "unread", "book", "soon", "old"))
     for x in sorted(b.apps.values(), key=lambda x: x["touched"]):
         j, n = b.jobs[x["job"]], b.name(x)
+        hand = ". Asked for no AI, so read it yourself" if b.people[x["who"]].get("by_hand") and not x["found"] else ""
         if x["outcome"]:
             if x["outcome"] == "rejected" and not x["told"]:
                 w = workdays(x["closed"], T)
@@ -1455,7 +1467,7 @@ def todo(b):
             continue
         if x["wrote"]:
             w = workdays(x["wrote"], T)
-            out["wrote"].append((f"{n}, {j['title']}: on {x['wrote']}" + (f", {many(w, 'working day')} ago" if w else "") + ", no answer kept", x["id"]))
+            out["wrote"].append((f"{n}, {j['title']}: on {x['wrote']}" + (f", {many(w, 'working day')} ago" if w else "") + ", no answer kept" + (f": \"{short(x['said'])}\"" if x["said"] else "") + hand, x["id"]))
         V, P = b.of(x), b.pending(x)
         ahead = [v for v in V if v["at"] > clock]
         past = [v for v in P if v["at"] <= clock]
@@ -1484,13 +1496,13 @@ def todo(b):
         s = next((s for s in j["stages"] if s["name"] == x["stage"]), {"days": 5})
         w = workdays(x["touched"], T)
         if w > s["days"]:
-            out["wait"].append((f"{n}, {j['title']}: {many(w, 'working day')} in {x['stage']} without a word", x["id"]))
+            out["wait"].append((f"{n}, {j['title']}: {many(w, 'working day')} in {x['stage']} without a word{hand}", x["id"]))
         elif x["imported"] and x["touched"] == x["since"] and len(x["path"]) == 1 and not x["found"]:
             out["brought"].append((f"{n}, {j['title']}: in {x['stage']}, applied {x['applied']}", x["id"]))
         elif x["stage"] == j["stages"][0]["name"] and x["found"]:
             out["read"].append((f"{n}, {j['title']}: applied {x['applied']}", x["id"]))
-        elif x["stage"] == j["stages"][0]["name"] and not x["found"] and j["musts"] and b.people[x["who"]]["papers"]:
-            out["unread"].append((f"{n}, {j['title']}: applied {x['applied']}" + (". Asked for no AI, so read it yourself" if b.people[x["who"]].get("by_hand") else ""), x["id"]))
+        elif x["stage"] == j["stages"][0]["name"] and not x["found"]:
+            out["unread"].append((f"{n}, {j['title']}: applied {x['applied']}" + (hand or (". Nothing on file to read" if not b.people[x["who"]]["papers"] else "" if j["musts"] else ". The job has no musts yet")), x["id"]))
     out["old"] = [(f"{b.people[w]['name']}: last closed {c}", w) for w, c in expired(b)]
     return out
 
@@ -1555,7 +1567,7 @@ def numbers(b, jobs, since):
     answered = [x for x in offers if x["offer"].get("answer")]
     told = [workdays(x["closed"], x["told"]) for x in L if x["outcome"] == "rejected" and x["told"] and not x["imported"]]
     return {"n": len(L), "stages": [[s, reach[s], statistics.median(spent[s]) if spent[s] else None, len(spent[s])] for s in names], "hired": len(hired), "sources": sorted(([k, *v] for k, v in src.items()), key=lambda r: -r[1]),
-            "to_hire": statistics.median([(date.fromisoformat(x["closed"]) - date.fromisoformat(x["applied"])).days for x in hired]) if hired else None,
+            "to_hire": statistics.median([(date.fromisoformat(x["closed"]) - date.fromisoformat(x["applied"])).days for x in hired if not x["undated"]]) if any(not x["undated"] for x in hired) else None,
             "offers": [sum(x["offer"]["answer"] == "accepted" for x in answered), len(answered), len(offers)],
             "why": collections.Counter(x.get("must") or "other" for x in L if x["outcome"] == "rejected").most_common(), "withdrew": sum(x["outcome"] == "withdrew" for x in L), "told": statistics.median(told) if told else None}
 
@@ -1568,10 +1580,10 @@ def cmd_report(b, a):
     print(f"{b.jobs[jobs[0]]['title'] if a.job else 'Every job'}: {many(r['n'], 'application')}" + (f" since {day(a.since)}" if a.since else "") + f", {r['hired']} hired, {r['withdrew']} withdrew")
     prev = None
     for s, n, d, k in r["stages"]:
-        print(f"  {s}: {n} got there" + (f" ({round(100 * n / prev)}% of the stage before)" if prev and prev >= 10 else "") + (f", typically {d:g} days in it" if k >= 3 else ""))
+        print(f"  {s}: {n} got this far" + (f" ({round(100 * n / prev)}% of the stage before)" if prev and prev >= 10 else "") + (f", typically {d:g} days in it" if k >= 3 else ""))
         prev = n
     if r["to_hire"] is not None:
-        print(f"Applied to hired: {r['to_hire']:g} days" + (" (median)" if r["hired"] > 1 else " (one hire)"))
+        print(f"Applied to hired: {r['to_hire']:g} days" + (" (median)" if r["hired"] > 1 else ""))
     if r["offers"][2]:
         print(f"Offers: {r['offers'][2]} sent, {r['offers'][0]} of {r['offers'][1]} answered said yes")
     if r["told"] is not None:
@@ -1656,7 +1668,7 @@ def cmd_import(b, a):
     for i, p in b.people.items():
         names[fold(p["name"])].append(i)
     fixed = b.job(a.job) if a.job else None
-    ids, used = set(b.apps), set()
+    ids, used, merged, added = set(b.apps), set(), {}, []
     for line, r in rows:
         try:
             nm = get(r, "name") or f"{get(r, 'first')} {get(r, 'last')}".strip()
@@ -1708,17 +1720,20 @@ def cmd_import(b, a):
             have = [s["name"] for s in S]
             s0 = st if st and st not in OUT + ("archived", "disqualified") else have[0]
             s0 = {"application review": have[0], "applied": have[0], "new applicant": have[0], "new lead": have[0]}.get(s0, s0) if s0 not in have else s0
+            near = next((n for n, w in (("screen", r"screen|phone|intro call"), ("interviews", r"interview|on-?site|face to face"), ("offer", r"offer")) if n in have and s0 not in have and re.search(w, s0)), None)
+            if near:
+                merged[s0], s0 = near, near
             if s0 not in have:
                 S.insert(len(S) - 1, {"name": s0[:40], "days": 5})
                 s0 = s0[:40]
-                tally["stages added"] += 1
+                added.append(f"{s0} to {t}")
             app = new_id(ids, f"{who}--{j}")
             ids.add(app)
             # nobody knows when they reached this stage, so the clock starts today
             ev.append({"do": "apply", "app": app, "who": who, "job": j, "on": on, "since": str(today()), "stage": s0, "source": get(r, "source") or None, "imported": True})
             tally["applications"] += 1
             if how:
-                ev.append({"do": "close", "app": app, "as": how, "on": max(closed or on, on), "told": closed or on, "imported": True, **({"why": get(r, "why")} if get(r, "why") else {})})
+                ev.append({"do": "close", "app": app, "as": how, "on": max(closed or on, on), "told": closed or on, "imported": True, **({} if closed else {"undated": True}), **({"why": get(r, "why")} if get(r, "why") else {})})
                 tally[how] += 1
     for j, S in list(made.items()) + list(extra.items()):
         if j in made or S != b.jobs[j]["stages"]:
@@ -1728,6 +1743,14 @@ def cmd_import(b, a):
     print(f"{many(len(rows), 'row')}. Read as: " + ", ".join(f"{k} from {'/'.join(v)}" for k, v in col.items() if v))
     print("Left out: " + (", ".join(h for h in heads if h not in {x for v in col.values() for x in v}) or "nothing"))
     print(("Saved: " if a.save else "Would save: ") + (", ".join(f"{v} {k}" for k, v in tally.items()) or "nothing"))
+    if merged:
+        print("Counted as a stage you have: " + ", ".join(f"{k} as {v}" for k, v in merged.items()))
+    if added:
+        print("Stages added: " + ", ".join(added))
+    for j in b.jobs.values():
+        n = sum(e["do"] == "close" and e["as"] == "hired" and e["app"].endswith("--" + j["id"]) for e in ev)
+        if n and n + (0 if a.save else sum(y["outcome"] == "hired" for y in b.apps.values() if y["job"] == j["id"])) >= j["openings"] and j["status"] == "open":
+            print(f"ASK {j['title']} has {many(j['openings'], 'opening')}, and someone brought over was already hired for it. If you are still hiring, how many?")
     for p in problems[:10]:
         print("SKIPPED", p)
     if len(problems) > 10:
@@ -1743,12 +1766,13 @@ def cmd_import(b, a):
 
 def cmd_export(b, a):
     safe = lambda v: "" if v is None else "'" + str(v) if str(v)[:1] in ("=", "+", "-", "@", "\t") and not re.fullmatch(r"-?[\d.]+", str(v)) else str(v)
+    day_ = lambda x, how: x["closed"] if x["outcome"] in ({how, "withdrew"} if how == "rejected" else {how}) and not x.get("undated") else None
     with open(a.out, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["Name", "Email", "Phone", "Links", "Applied For", "Stage", "Status", "Source", "Application Date", "Rejection Date", "Rejection Reason", "Told", "Offer", "Start Date"])
+        w.writerow(["Name", "Email", "Phone", "Links", "Applied For", "Stage", "Status", "Source", "Application Date", "Rejection Date", "Rejection Reason", "Told", "Hired At", "Offer", "Start Date"])
         for x in b.apps.values():
             p, o = b.people[x["who"]], x["offer"] or {}
-            w.writerow([safe(v) for v in (p["name"], (p.get("emails") or [""])[0], p.get("phone"), " ".join(p.get("links", [])), b.jobs[x["job"]]["title"], x["stage"], x["outcome"] or "active", x["source"], x["applied"], x.get("closed"), x.get("why"), x["told"], o.get("pay"), o.get("start"))])
+            w.writerow([safe(v) for v in (p["name"], (p.get("emails") or [""])[0], p.get("phone"), " ".join(p.get("links", [])), b.jobs[x["job"]]["title"], x["stage"], x["outcome"] or "active", x["source"], x["applied"], day_(x, "rejected"), x.get("why"), None if x["imported"] else x["told"], day_(x, "hired"), o.get("pay"), o.get("start"))])
     print(f"Wrote {many(len(b.apps), 'application')} to {a.out}. It holds personal details: delete it when you are done")
 
 
