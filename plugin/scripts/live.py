@@ -1,7 +1,8 @@
 """The scorecard page: what goes out to it, and what comes back. It writes and reads files; Claude carries them.
 
 On the page: meta/team (names, and the remarks to stop), kits/<k...> (one interview: what to test and ask) and
-cards/<viewer id> (what one viewer wrote, which other interviewers can't read)."""
+cards/<viewer id> (what one viewer wrote, which other interviewers can't read). Everyone let in can read every kit: rules go by viewer
+id, and nobody's is known before they open the page."""
 import hashlib, json, os, re
 from datetime import datetime, timezone
 
@@ -56,7 +57,7 @@ def rows(p, H):
 
 
 def wanted(H, b):
-    import papers
+    import papers, place, sample
     out = {}
     for v in b.ivs.values():
         x = b.apps.get(v["app"])
@@ -71,7 +72,17 @@ def wanted(H, b):
             if m["key"] in v["covers"]:
                 o = x["found"].get(m["key"], {})
                 k["musts"].append({q: w for q, w in (("key", m["key"]), ("what", m["what"]), ("good", m.get("good")), ("quote", o.get("quote")), ("shown", o.get("shown")), ("ask", o.get("ask"))) if w})
+        if v.get("work"):  # judged without the name, so nothing here may give it away
+            hand = b.people[x["who"]].get("by_hand")
+            k.update(name=b.code(x), ask=[], others=[], task=x["sample"]["task"], musts=[{q: m[q] for q in ("key", "what", "good") if m.get(q)} for m in sample.musts(b, x)],
+                     work="They asked for no AI, so it isn't shown here. Whoever is hiring hands you a copy." if hand else sample.answer(b, x))
+            if len(k["work"]) > 40000:
+                k["work"] = k["work"][:40000] + "\n\nThere is more. Ask whoever is hiring for the rest."
+            out[kit_id(v["id"])] = k
+            continue
         k["ask"] = plan.get("ask") or []
+        if place.on_kit(b, v):
+            k["arrange"] = place.on_kit(b, v)
         k["others"] = [f"{w['name']}: {', '.join(w['covers'])}" for w in b.of(x) if w["id"] != v["id"]]
         out[kit_id(v["id"])] = k
     team = {"name": b.cfg["name"], "team": [{"id": t["id"], "name": t["name"]} for t in b.team.values()], "off": [[k, p] for k, p in papers.OFF.items()], "never": papers.NEVER}
@@ -106,8 +117,23 @@ def cmd_out(H, b, a):
         print("db_write", json.dumps(dels[n:n + 50], ensure_ascii=False))
 
 
+def why_not(H, b, v, c, whole):
+    """Why a scorecard was refused, with nothing of what is in it."""
+    import complaints, papers
+    T = [str(c.get("note") or "")] + [str(r.get("why") or "") for r in (c.get("ratings") or {}).values() if isinstance(r, dict)] if whole else []
+    if v["at"] > H.now().isoformat(" ")[:16]:
+        return f"that interview is at {v['at']}, which hasn't come yet"
+    if complaints.on(b.people[b.apps[v["app"]]["who"]]) and v.get("work"):  # without the word: today has it beside a name
+        return "nothing about this one can be saved until whoever is hiring for this job has settled something. Leave it on the page"
+    if complaints.on(b.people[b.apps[v["app"]]["who"]]):
+        return "they have a complaint on file, so nothing may be added to their scorecards before whoever advises you has agreed. Leave it on the page"
+    odd = any(papers.off_limits(t) or re.search(papers.NEVER, t.replace("’", "'"), re.I) for t in T)
+    return ("something in it isn't about doing the job" if odd else "it isn't finished: each score needs a few words on what they did or said, and there has to be a yes or a no, or the job has changed since") + ". Ask them to open it on the page, put that right and send it again. Don't look at it for them"
+
+
 def cmd_in(H, b, a):
     """Saves scorecards written on the page. It never prints what is in them."""
+    import sample
     names = {}
     for n in a.name or []:
         i, _, w = n.partition("=")
@@ -124,7 +150,7 @@ def cmd_in(H, b, a):
                 if not v or not isinstance(c, dict):
                     continue
                 x, who = b.apps[v["app"]], b.team[v["who"]]["name"]
-                what = f"{who}'s scorecard for {b.name(x)}"
+                what = f"{who}'s scorecard for {sample.label(b, v)}"
                 if x["outcome"]:
                     continue
                 seen = names.get(uid)
@@ -145,7 +171,7 @@ def cmd_in(H, b, a):
                     H.save_card(b, v, card, v["who"], bool(c.get("sure")))
                     new += 1
                 except (H.Oops, KeyError, AttributeError, TypeError) as e:
-                    print(f"ASK {what} couldn't be saved: " + (str(e) if isinstance(e, H.Oops) else "it is incomplete"))
+                    print(f"ASK {what} couldn't be saved: {why_not(H, b, v, c, isinstance(e, H.Oops))}")
     if ask:
         print("Who wrote these? Look the ids up with db_profiles, then run this again with --name <id>=<name> for each: " + " ".join(sorted(ask)))
         print("If db_profiles doesn't know one, ask the user whether the interviewer uses another account, and use --trust <id>")

@@ -3,7 +3,7 @@ from email.message import EmailMessage
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_hire import Base, hire, slurp
-import inbox
+import inbox, noai
 
 CV = "{}\n{}\nBaked rye for a shop on Storgata, 2018 - 2024.\nStarted at three every morning, six days a week.\n"
 LONG = "I would like to apply for the job. I have baked for shops since I left school, and I like the hours that nobody else likes. I can start in February, and I would be glad to come and bake for you."
@@ -190,9 +190,9 @@ class Mail(Base):
 
     def test_asking_for_no_ai(self):
         for s in ("please handle my application without AI", "I'd rather not have AI read this", "I opt out of automated processing", "Please don't use AI on my resume", "I do not want this processed by artificial intelligence"):
-            self.assertRegex(s.replace("’", "'"), re.compile(inbox.NO_AI, re.I), s)
+            self.assertTrue(noai.asks(s), s)
         for s in ("I work on AI systems", "I built this with no help, AI or otherwise", "I use AI daily", "I have no degree. AI is my hobby"):
-            self.assertNotRegex(s, re.compile(inbox.NO_AI, re.I), s)
+            self.assertFalse(noai.asks(s), s)
 
 
 if __name__ == "__main__":

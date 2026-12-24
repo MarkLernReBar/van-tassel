@@ -20,6 +20,7 @@ It needs Claude artifacts with a database: tools named like `publish_files`, `de
    `sample` is what sorts an interviewer's own words under each must, using Claude, when they press Sort my words. `dictation` is the Talk button. Tell the user both; either can be left unused.
 4. Save `page.json`, then send the interviews out (below).
 5. The user shares it from the page's Share menu, with the interviewers by name, as **Contributors**. Viewers see nothing. **Editors can open every scorecard**, so make nobody an Editor. Never share it by public link: it names candidates. You can't share it for them.
+   Say plainly: only scorecards are locked. Any Contributor who looks in the page's data can read every interview on it: names, questions, quotes, and a work sample's task and answer. The page shows each person theirs, and that is a courtesy, not a lock. If that won't do, keep those interviews off it and take scorecards by talking.
 
 Each interviewer needs a Claude account. It shows them their own interviews if their name in Claude matches the team list, and asks who they are if it doesn't.
 

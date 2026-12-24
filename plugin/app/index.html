@@ -11,6 +11,7 @@
 main{max-width:760px;margin:0 auto;padding:26px 20px 130px}main h2{margin:38px 0 8px}main h2:first-child{margin-top:0}h2 small{font:400 16px var(--text);color:var(--dim);margin-left:8px}p{margin:0 0 12px}.dim{color:var(--dim)}
 .li{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:15px 0;cursor:pointer}.li b{font-weight:600;display:block;font-size:18px}.li span{color:var(--dim)}.li:hover b{text-decoration:underline;text-underline-offset:3px}
 ol{margin:0;padding-left:22px}ol li{padding:5px 0 5px 4px}
+.work{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px;margin:0 0 26px;max-height:70vh;overflow-y:auto}
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:24px 0 26px}legend{float:left;width:100%;padding:0;font-weight:600;font-size:18px;line-height:1.35}legend+*{clear:both;padding-top:7px}
 .hint{color:var(--dim);margin:0 0 5px}
 .pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:14px 0 10px}.pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -40,6 +41,7 @@ const keep={get(k){try{return JSON.parse(localStorage.getItem('vt-'+k))}catch{re
 const soon=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'slow'}),ms))]); // a phone that loses its signal gets no answer at all
 const say=t=>{const l=$('load');if(l)l.textContent=t};
 const T=k=>k.utc?new Date(k.utc):new Date(k.at.replace(' ','T'));
+const met=k=>k.task?'':'. '+when(k);  // a work sample has no meeting
 const when=k=>{const d=T(k),n=new Date(),x=new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()),i=Math.round(x/864e5),h=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
   return (i==0?'Today':i==1?'Tomorrow':i==-1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+', '+h};
 const fold=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -52,7 +54,7 @@ function list(){
   $('head').textContent=owe.length?(owe.length==1?'One scorecard to write':owe.length+' scorecards to write'):next.length?'Nothing owed. '+(next.length==1?'One interview ahead':next.length+' interviews ahead'):'Nothing waiting for you';
   $('sub').textContent=[name,team.name].filter(Boolean).join(', ');
   const li=(k,s,c='')=>`<button class="li" data-k="${E(k.id)}"><b class="${c}" ${c?'style="color:inherit"':''}>${E(k.name)}</b><span>${E(s)}</span></button>`,sec=(h,X,f)=>X.length?`<h2>${h}</h2>${X.map(f).join('')}`:'';
-  $('main').innerHTML=sec('Write these while they are fresh',owe,k=>li(k,`${k.iv}, ${k.job}. ${when(k)}${keep.get(uid+k.id)?'. Started, not sent':''}`,'need'))+sec('Coming up',next,k=>li(k,`${k.iv}, ${k.job}. ${when(k)}`))+sec('Written',done,k=>li(k,`${k.iv}, ${k.job}. ${when(k)}`))
+  $('main').innerHTML=sec('Write these while they are fresh',owe,k=>li(k,`${k.iv}, ${k.job}${met(k)}${keep.get(uid+k.id)?'. Started, not sent':''}`,'need'))+sec('Coming up',next,k=>li(k,`${k.iv}, ${k.job}${met(k)}`))+sec('Written',done,k=>li(k,`${k.iv}, ${k.job}${met(k)}`))
     +(L.length?'':'<p>When somebody books you to interview, who you are meeting and what to ask appears here.</p>')
     +`<p class="dim" style="margin-top:38px">What you write here can be opened by you and by whoever runs this page. The other interviewers can’t open it. ${name?`<button class="btn" id="notme" style="margin-top:12px;display:block">Not ${E(name)}?</button>`:''}</p>`;
   for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>show(b.dataset.k);
@@ -67,15 +69,16 @@ function blank(id){const c=mine[id];return c?JSON.parse(JSON.stringify(c)):{rati
 function show(id){
   const k=kits[id];if(!k)return list();
   open_=id;cur=k;$('main').inert=false;const ahead=T(k)>Date.now(),kept=keep.get(uid+id),sent=mine[id];D=kept&&!(sent&&Date.parse(sent.at)>(kept.at||0))?kept:blank(id);D.ratings=D.ratings||{};
-  $('back').hidden=false;$('head').textContent=k.name;$('sub').textContent=`${k.iv} for ${k.job}. ${when(k)}, ${k.minutes} minutes`;
+  $('back').hidden=false;$('head').textContent=k.name;$('sub').textContent=`${k.iv} for ${k.job}${k.task?`. They were asked to spend about ${k.minutes} minutes`:`${met(k)}, ${k.minutes} minutes`}`;
   const must=(m,n)=>{const r=D.ratings[m.key]||{},t=`<legend>${E(m.what)}</legend><div>${m.good?`<p class="hint">Good looks like: ${E(m.good)}</p>`:''}${m.quote?`<p class="hint">Their papers say: “${E(m.quote)}”</p>`:m.shown=='no'?'<p class="hint">Their papers don’t show it.</p>':''}${m.ask?`<p class="hint">Worth asking: ${E(m.ask)}</p>`:''}`;
     if(ahead)return`<fieldset>${t}</div></fieldset>`;
     return`<fieldset data-m="${n}">${t}<div class="pick" role="radiogroup" aria-label="How well did they show it?">${[1,2,3,4].map(i=>`<label><input type="radio" name="s${n}" id="s${n}-${i}" value="${i}" ${r.score==i?'checked':''}><b>${i}</b>${LV[i]}</label>`).join('')}</div>
     <label class="skip"><input type="checkbox" id="x${n}" ${r.score===null&&'score' in r?'checked':''}>It didn’t come up</label>
     <textarea id="w${n}" aria-label="What did they do or say?" placeholder="What did they do or say that showed it?" maxlength="2000">${E(r.why)}</textarea><p class="bad" id="e${n}" role="alert"></p></div></fieldset>`};
   const ask=k.ask&&k.ask.length?`<h2>Ask everyone these, in this order</h2><ol>${k.ask.map(q=>`<li>${E(q)}</li>`).join('')}</ol>`:'';
-  $('main').innerHTML=(ahead?ask+`<h2>What you are testing</h2>${k.musts.map(must).join('')}${k.others.length?`<p>Others are covering ${E(k.others.join('; '))}.</p>`:''}<p class="dim">Leave out age, family plans, health, where they are from, religion, and what they earn now. The scorecard opens here when the interview starts.</p>`
+  $('main').innerHTML=(ahead?(k.arrange?`<p><b>Arrangements:</b> ${E(k.arrange)}</p>`:'')+ask+`<h2>What you are testing</h2>${k.musts.map(must).join('')}${k.others.length?`<p>Others are covering ${E(k.others.join('; '))}.</p>`:''}<p class="dim">Leave out age, family plans, health, where they are from, religion, and what they earn now. The scorecard opens here when the interview starts.</p>`
    :`${mine[id]?`<p class="dim">You have sent this one. You can still change it${k.in?', and a change after everyone’s are in is marked as one':''}.</p>`:k.in?'<p class="dim">This one is already in: you told Claude. Sending it again here replaces what you said.</p>':''}${ask}
+   ${k.task?`<h2>The task</h2><div class="work" tabindex="0" role="region" aria-label="The task">${E(k.task)}</div><h2>What came back</h2><div class="work" tabindex="0" role="region" aria-label="What came back">${E(k.work)}</div><p class="dim">The name is covered on purpose. Judge only what the task asked for, and if you can tell whose it is, say so at the end.</p>`:''}
    <section class="tell" id="tell" ${sample||talk?'':'hidden'}><h2>Tell it in one go</h2><p class="dim">Say or type what happened, in any order. Your words get sorted under each heading below. The numbers stay yours to give.</p><textarea id="t" aria-label="What happened" maxlength="12000" placeholder="She started by asking which shipment was urgent…">${E(D.tell)}</textarea><div class="row"><button class="btn" id="mic" ${talk?'':'hidden'}>Talk</button><button class="btn" id="sort" ${sample?'':'hidden'}>Sort my words</button></div><p class="bad" id="te" role="alert"></p></section>
    ${k.musts.map(must).join('')}
    <fieldset id="fc"><legend>Would you hire them for this job?</legend><div><div class="pick two" role="radiogroup" aria-label="Would you hire them?">${[['yes','Yes'],['no','No']].map(([v,l])=>`<label><input type="radio" name="call" id="call-${v}" value="${v}" ${D.call==v?'checked':''}>${l}</label>`).join('')}</div>

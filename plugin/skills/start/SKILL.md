@@ -17,14 +17,16 @@ Get from nothing to one open job with its applicants in it. Ask as little as you
 2. **The team.** The user, and anyone who interviews. Take names and addresses from what you can see, and confirm in one line.
    `H init --name "Copper Ridge Haulage" --team "Dana Whitlock <dana@copperridge.example>" --team "..." --apply jobs@copperridge.example --website https://copperridge.example --timezone America/New_York`
    `--apply` is where applications go: an address, or the https link of a form (Tally, Google Forms) if they have one.
-   `--keep` is how many months to keep closed applications. 12 suits most US employers; use 48 if they hire in California. Elsewhere, ask what their lawyer or privacy notice says. It isn't legal advice, and say so once.
+   The country sets the money, the words (CV or resume) and the order of dates. It is taken from the time zone; say `--country GB` if that would be wrong, and tell the user what it chose. To change it: `H config country=GB currency=GBP`.
+   `--keep` is how many months to keep closed applications. 12 suits most US and UK employers; use 48 if they hire in California. Elsewhere, ask what their lawyer or privacy notice says. It isn't legal advice, and say so once.
 3. **The first job.** Follow `${CLAUDE_PLUGIN_ROOT}/skills/jobs/SKILL.md`.
 4. **People who already applied.**
-   - *An export from another system, or a spreadsheet:* `H import file.csv` shows how it read the file and saves nothing. Show the user what it would do, then run it again with `--save`. Greenhouse's essential candidate report comes by email as a spreadsheet, at most 1,000 applications each, without resumes, notes or scorecards. If it is an old .xls, save it as .xlsx or CSV first. Tell them to download the resumes and anything they must keep before they cancel.
+   - *An export from another system, or a spreadsheet:* `H import file.csv` shows how it read the file and saves nothing. A heading it left out: `--map applied=Date`. One job under several names, or a home-made status: ask, and fix a copy first. Show the user what it would do, then run it again with `--save`. Greenhouse's essential candidate report has at most 1,000 applications, without resumes, notes or scorecards. Have them download those before they cancel.
    - *A connector for one of those systems:* save the candidates as JSON exactly as it gives them, every page, and import that file the same way. From Greenhouse take the candidates list, not applications; from Ashby, applications. Lever explains its codes in separate lists, so put them together: `{"opportunities": [...], "archive_reasons": [...], "stages": [...], "postings": [...]}`.
    - A job it hadn't seen is made too, paused and without musts. Fill that one in with `H job job.json --id <its id>`; don't add it again. If the export is all the user has given you, do this step before step 3.
    - Nobody brought over counts as read here. Turning one down needs `--read-by`, the person who read them in the old system.
-   - Importing the same file twice adds nobody twice.
+   - Importing the same file twice adds nobody twice. Every CHECK, SKIPPED and "Taken as one person" line is the user's to settle.
+   - Nobody brought over has a resume here. Put the downloaded ones in a folder: `H papers <folder>` shows whose each is and asks about the rest, then again with `--save`.
    - *An inbox:* if a mail connector is there, follow "From an inbox" in the candidates skill.
 5. **Show it.** `H today`, then `H view <the hiring folder>/hiring.html` and share the page as something only they can open. Lead with who has been waiting longest.
 

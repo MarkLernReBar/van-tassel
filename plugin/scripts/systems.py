@@ -3,6 +3,13 @@ Built from their published descriptions. Fetching is the connector's job; this o
 from datetime import datetime, timezone
 
 
+WHY = "(left out because)"  # a column for those who can't come along, so that nobody goes missing without a word
+
+
+def _no(name, why):
+    return {"Name": name or "", WHY: why}
+
+
 def _d(v):
     return v if isinstance(v, dict) else {}
 
@@ -25,19 +32,23 @@ def _row(**k):
 def greenhouse(c):
     who = dict(name=" ".join(str(c.get(k) or "") for k in ("first_name", "last_name")).strip() or c.get("name"), email=_vals(c.get("email_addresses") or c.get("emails")),
                phone=_vals((c.get("phone_numbers") or [])[:1]), links=_vals((c.get("website_addresses") or []) + (c.get("social_media_addresses") or [])))
-    for a in c["applications"]:
+    if not c.get("applications"):
+        yield _no(who["name"], "no applications in the file for them")
+    for a in c.get("applications") or []:
         a = _d(a)
         jobs = [_d(j).get("name") for j in a.get("jobs") or [] if _d(j).get("name")]
         if a.get("prospect") and not jobs:
-            continue  # someone they had an eye on, who never applied for anything
+            yield _no(who["name"], "never applied: someone they had an eye on")
+            continue
         st = a.get("status")
         yield _row(**who, job="\n".join(jobs), stage=_d(a.get("current_stage")).get("name"), status="" if st == "converted" else st, why=_d(a.get("rejection_reason")).get("name"),
                    applied=a.get("applied_at"), closed=a.get("rejected_at") if st == "rejected" else "", source=_d(a.get("source")).get("public_name"))
 
 
 def ashby(a):
-    c, st = a["candidate"], a.get("status")
-    if st == "Lead":
+    c, st = _d(a.get("candidate")), a.get("status")
+    if not c.get("name") or st == "Lead":
+        yield _no(c.get("name"), "never applied: a lead" if st == "Lead" else "the file doesn't say who applied")
         return
     why = _d(a.get("archiveReason")).get("text")
     yield _row(name=c.get("name"), email=_d(c.get("primaryEmailAddress")).get("value") or _vals(c.get("emailAddresses")), phone=_d(c.get("primaryPhoneNumber")).get("value"), links=_vals(c.get("socialLinks")),
@@ -46,8 +57,10 @@ def ashby(a):
 
 
 def workable(c):
-    yield _row(name=c.get("name") or f"{c.get('firstname') or ''} {c.get('lastname') or ''}".strip(), email=c.get("email"), phone=c.get("phone"), links=_vals(c.get("social_profiles")), job=c["job"].get("title"),
+    row = _row(name=c.get("name") or f"{c.get('firstname') or ''} {c.get('lastname') or ''}".strip(), email=c.get("email"), phone=c.get("phone"), links=_vals(c.get("social_profiles")), job=_d(c.get("job")).get("title"),
                stage=c.get("stage"), status="disqualified" if c.get("disqualified") else "", why=c.get("disqualification_reason"), applied=c.get("created_at"), closed=c.get("disqualified_at"), hired=c.get("hired_at"), source=c.get("domain"))
+    row.update({h: c[k] for h, k in (("Cover letter", "cover_letter"), ("Summary", "summary")) if isinstance(c.get(k), str)})
+    yield row
 
 
 def lever(o, look, Err):
@@ -76,13 +89,13 @@ def table(x, Err):
         if isinstance(y, list):
             todo = list(y) + todo
         elif isinstance(y, dict):
-            if isinstance(y.get("applications"), list) and ("first_name" in y or "email_addresses" in y):
+            if isinstance(y.get("applications", []), (list, type(None))) and ("email_addresses" in y or "applications" in y and "first_name" in y):
                 L.append(greenhouse(y))
-            elif isinstance(y.get("candidate"), dict) and "name" in y["candidate"] and ("currentInterviewStage" in y or "archiveReason" in y or isinstance(y.get("job"), dict) and "title" in y["job"]):
+            elif isinstance(y.get("candidate", ""), (dict, type(None))) and ("currentInterviewStage" in y or "archiveReason" in y or isinstance(y.get("job"), dict) and "title" in y["job"]):
                 L.append(ashby(y))
-            elif isinstance(y.get("job"), dict) and "title" in y["job"] and ("disqualified" in y or "firstname" in y):
+            elif isinstance(y.get("job", ""), (dict, type(None))) and ("disqualified" in y or "firstname" in y):
                 L.append(workable(y))
-            elif isinstance(y.get("emails"), list) and ("stage" in y or "archived" in y) and "createdAt" in y:
+            elif isinstance(y.get("emails", ""), (list, type(None))) and ("stage" in y or "archived" in y) and "createdAt" in y:
                 L.append(("lever", y))
             elif "candidate_id" in y and "applied_at" in y and "current_stage" in y:
                 raise Err("those are Greenhouse applications, which don't say whose they are. Save the candidates list instead: it has each person's applications in it")

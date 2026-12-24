@@ -1,0 +1,249 @@
+AD	EUR	Andorra	Europe/Andorra
+AE	AED	United Arab Emirates	Asia/Dubai
+AF	AFN	Afghanistan	Asia/Kabul
+AG	XCD	Antigua & Barbuda	America/Antigua
+AI	XCD	Anguilla	America/Anguilla
+AL	ALL	Albania	Europe/Tirane
+AM	AMD	Armenia	Asia/Yerevan
+AO	AOA	Angola	Africa/Luanda
+AQ		Antarctica	Antarctica/McMurdo Antarctica/Casey Antarctica/Davis Antarctica/DumontDUrville Antarctica/Mawson Antarctica/Palmer Antarctica/Rothera Antarctica/Syowa Antarctica/Troll Antarctica/Vostok Antarctica/South_Pole
+AR	ARS	Argentina	America/Argentina/Buenos_Aires America/Argentina/Cordoba America/Argentina/Salta America/Argentina/Jujuy America/Argentina/Tucuman America/Argentina/Catamarca America/Argentina/La_Rioja America/Argentina/San_Juan America/Argentina/Mendoza America/Argentina/San_Luis America/Argentina/Rio_Gallegos America/Argentina/Ushuaia America/Argentina/ComodRivadavia America/Buenos_Aires America/Catamarca America/Cordoba America/Jujuy America/Mendoza America/Rosario
+AS	USD	Samoa (American)	Pacific/Pago_Pago Pacific/Samoa US/Samoa
+AT	EUR	Austria	Europe/Vienna
+AU	AUD	Australia	Australia/Lord_Howe Antarctica/Macquarie Australia/Hobart Australia/Melbourne Australia/Sydney Australia/Broken_Hill Australia/Brisbane Australia/Lindeman Australia/Adelaide Australia/Darwin Australia/Perth Australia/Eucla Australia/ACT Australia/Canberra Australia/Currie Australia/LHI Australia/NSW Australia/North Australia/Queensland Australia/South Australia/Tasmania Australia/Victoria Australia/West Australia/Yancowinna
+AW	AWG	Aruba	America/Aruba
+AX	EUR	Åland Islands	Europe/Mariehamn
+AZ	AZN	Azerbaijan	Asia/Baku
+BA	BAM	Bosnia & Herzegovina	Europe/Sarajevo
+BB	BBD	Barbados	America/Barbados
+BD	BDT	Bangladesh	Asia/Dhaka Asia/Dacca
+BE	EUR	Belgium	Europe/Brussels
+BF	XOF	Burkina Faso	Africa/Ouagadougou
+BG	EUR	Bulgaria	Europe/Sofia
+BH	BHD	Bahrain	Asia/Bahrain
+BI	BIF	Burundi	Africa/Bujumbura
+BJ	XOF	Benin	Africa/Porto-Novo
+BL	EUR	St Barthelemy	America/St_Barthelemy
+BM	BMD	Bermuda	Atlantic/Bermuda
+BN	BND	Brunei	Asia/Brunei
+BO	BOB	Bolivia	America/La_Paz
+BQ	USD	Caribbean NL	America/Kralendijk
+BR	BRL	Brazil	America/Noronha America/Belem America/Fortaleza America/Recife America/Araguaina America/Maceio America/Bahia America/Sao_Paulo America/Campo_Grande America/Cuiaba America/Santarem America/Porto_Velho America/Boa_Vista America/Manaus America/Eirunepe America/Rio_Branco America/Porto_Acre Brazil/Acre Brazil/DeNoronha Brazil/East Brazil/West
+BS	BSD	Bahamas	America/Nassau
+BT	BTN	Bhutan	Asia/Thimphu Asia/Thimbu
+BV	NOK	Bouvet Island	
+BW	BWP	Botswana	Africa/Gaborone
+BY	BYN	Belarus	Europe/Minsk
+BZ	BZD	Belize	America/Belize
+CA	CAD	Canada	America/St_Johns America/Halifax America/Glace_Bay America/Moncton America/Goose_Bay America/Blanc-Sablon America/Toronto America/Iqaluit America/Atikokan America/Winnipeg America/Resolute America/Rankin_Inlet America/Regina America/Swift_Current America/Edmonton America/Cambridge_Bay America/Inuvik America/Vancouver America/Creston America/Dawson_Creek America/Fort_Nelson America/Whitehorse America/Dawson America/Coral_Harbour America/Montreal America/Nipigon America/Pangnirtung America/Rainy_River America/Thunder_Bay America/Yellowknife Canada/Atlantic Canada/Central Canada/Eastern Canada/Mountain Canada/Newfoundland Canada/Pacific Canada/Saskatchewan Canada/Yukon
+CC	AUD	Cocos (Keeling) Islands	Indian/Cocos
+CD	CDF	Congo (Dem. Rep.)	Africa/Kinshasa Africa/Lubumbashi
+CF	XAF	Central African Rep.	Africa/Bangui
+CG	XAF	Congo (Rep.)	Africa/Brazzaville
+CH	CHF	Switzerland	Europe/Zurich
+CI	XOF	Côte d’Ivoire	Africa/Abidjan
+CK	NZD	Cook Islands	Pacific/Rarotonga
+CL	CLP	Chile	America/Santiago America/Coyhaique America/Punta_Arenas Pacific/Easter Chile/Continental Chile/EasterIsland
+CM	XAF	Cameroon	Africa/Douala
+CN	CNY	China	Asia/Shanghai Asia/Urumqi Asia/Chongqing Asia/Chungking Asia/Harbin Asia/Kashgar PRC
+CO	COP	Colombia	America/Bogota
+CR	CRC	Costa Rica	America/Costa_Rica
+CU	CUP	Cuba	America/Havana Cuba
+CV	CVE	Cape Verde	Atlantic/Cape_Verde
+CW	XCG	Curaçao	America/Curacao
+CX	AUD	Christmas Island	Indian/Christmas
+CY	EUR	Cyprus	Asia/Nicosia Asia/Famagusta Europe/Nicosia
+CZ	CZK	Czech Republic	Europe/Prague
+DE	EUR	Germany	Europe/Berlin Europe/Busingen
+DJ	DJF	Djibouti	Africa/Djibouti
+DK	DKK	Denmark	Europe/Copenhagen
+DM	XCD	Dominica	America/Dominica
+DO	DOP	Dominican Republic	America/Santo_Domingo
+DZ	DZD	Algeria	Africa/Algiers
+EC	USD	Ecuador	America/Guayaquil Pacific/Galapagos
+EE	EUR	Estonia	Europe/Tallinn
+EG	EGP	Egypt	Africa/Cairo Egypt
+EH	MAD	Western Sahara	Africa/El_Aaiun
+ER	ERN	Eritrea	Africa/Asmara Africa/Asmera
+ES	EUR	Spain	Europe/Madrid Africa/Ceuta Atlantic/Canary
+ET	ETB	Ethiopia	Africa/Addis_Ababa
+FI	EUR	Finland	Europe/Helsinki
+FJ	FJD	Fiji	Pacific/Fiji
+FK	FKP	Falkland Islands	Atlantic/Stanley
+FM	USD	Micronesia	Pacific/Chuuk Pacific/Pohnpei Pacific/Kosrae Pacific/Ponape Pacific/Truk Pacific/Yap
+FO	DKK	Faroe Islands	Atlantic/Faroe Atlantic/Faeroe
+FR	EUR	France	Europe/Paris
+GA	XAF	Gabon	Africa/Libreville
+GB	GBP	United Kingdom	Europe/London Europe/Belfast GB GB-Eire
+GD	XCD	Grenada	America/Grenada
+GE	GEL	Georgia	Asia/Tbilisi
+GF	EUR	French Guiana	America/Cayenne
+GG	GBP	Guernsey	Europe/Guernsey
+GH	GHS	Ghana	Africa/Accra
+GI	GIP	Gibraltar	Europe/Gibraltar
+GL	DKK	Greenland	America/Nuuk America/Danmarkshavn America/Scoresbysund America/Thule America/Godthab
+GM	GMD	Gambia	Africa/Banjul
+GN	GNF	Guinea	Africa/Conakry
+GP	EUR	Guadeloupe	America/Guadeloupe
+GQ	XAF	Equatorial Guinea	Africa/Malabo
+GR	EUR	Greece	Europe/Athens
+GS		South Georgia & the South Sandwich Islands	Atlantic/South_Georgia
+GT	GTQ	Guatemala	America/Guatemala
+GU	USD	Guam	Pacific/Guam
+GW	XOF	Guinea-Bissau	Africa/Bissau
+GY	GYD	Guyana	America/Guyana
+HK	HKD	Hong Kong	Asia/Hong_Kong Hongkong
+HM	AUD	Heard Island & McDonald Islands	
+HN	HNL	Honduras	America/Tegucigalpa
+HR	EUR	Croatia	Europe/Zagreb
+HT	HTG	Haiti	America/Port-au-Prince
+HU	HUF	Hungary	Europe/Budapest
+ID	IDR	Indonesia	Asia/Jakarta Asia/Pontianak Asia/Makassar Asia/Jayapura Asia/Ujung_Pandang
+IE	EUR	Ireland	Europe/Dublin Eire
+IL	ILS	Israel	Asia/Jerusalem Asia/Tel_Aviv Israel
+IM	GBP	Isle of Man	Europe/Isle_of_Man
+IN	INR	India	Asia/Kolkata Asia/Calcutta
+IO	USD	British Indian Ocean Territory	Indian/Chagos
+IQ	IQD	Iraq	Asia/Baghdad
+IR	IRR	Iran	Asia/Tehran Iran
+IS	ISK	Iceland	Atlantic/Reykjavik Iceland
+IT	EUR	Italy	Europe/Rome
+JE	GBP	Jersey	Europe/Jersey
+JM	JMD	Jamaica	America/Jamaica Jamaica
+JO	JOD	Jordan	Asia/Amman
+JP	JPY	Japan	Asia/Tokyo Japan
+KE	KES	Kenya	Africa/Nairobi
+KG	KGS	Kyrgyzstan	Asia/Bishkek
+KH	KHR	Cambodia	Asia/Phnom_Penh
+KI	AUD	Kiribati	Pacific/Tarawa Pacific/Kanton Pacific/Kiritimati Pacific/Enderbury
+KM	KMF	Comoros	Indian/Comoro
+KN	XCD	St Kitts & Nevis	America/St_Kitts
+KP	KPW	Korea (North)	Asia/Pyongyang
+KR	KRW	Korea (South)	Asia/Seoul ROK
+KW	KWD	Kuwait	Asia/Kuwait
+KY	KYD	Cayman Islands	America/Cayman
+KZ	KZT	Kazakhstan	Asia/Almaty Asia/Qyzylorda Asia/Qostanay Asia/Aqtobe Asia/Aqtau Asia/Atyrau Asia/Oral
+LA	LAK	Laos	Asia/Vientiane
+LB	LBP	Lebanon	Asia/Beirut
+LC	XCD	St Lucia	America/St_Lucia
+LI	CHF	Liechtenstein	Europe/Vaduz
+LK	LKR	Sri Lanka	Asia/Colombo
+LR	LRD	Liberia	Africa/Monrovia
+LS	LSL	Lesotho	Africa/Maseru
+LT	EUR	Lithuania	Europe/Vilnius
+LU	EUR	Luxembourg	Europe/Luxembourg
+LV	EUR	Latvia	Europe/Riga
+LY	LYD	Libya	Africa/Tripoli Libya
+MA	MAD	Morocco	Africa/Casablanca
+MC	EUR	Monaco	Europe/Monaco
+MD	MDL	Moldova	Europe/Chisinau Europe/Tiraspol
+ME	EUR	Montenegro	Europe/Podgorica
+MF	EUR	St Martin (French)	America/Marigot
+MG	MGA	Madagascar	Indian/Antananarivo
+MH	USD	Marshall Islands	Pacific/Majuro Pacific/Kwajalein Kwajalein
+MK	MKD	North Macedonia	Europe/Skopje
+ML	XOF	Mali	Africa/Bamako Africa/Timbuktu
+MM	MMK	Myanmar (Burma)	Asia/Yangon Asia/Rangoon
+MN	MNT	Mongolia	Asia/Ulaanbaatar Asia/Hovd Asia/Choibalsan Asia/Ulan_Bator
+MO	MOP	Macau	Asia/Macau Asia/Macao
+MP	USD	Northern Mariana Islands	Pacific/Saipan
+MQ	EUR	Martinique	America/Martinique
+MR	MRU	Mauritania	Africa/Nouakchott
+MS	XCD	Montserrat	America/Montserrat
+MT	EUR	Malta	Europe/Malta
+MU	MUR	Mauritius	Indian/Mauritius
+MV	MVR	Maldives	Indian/Maldives
+MW	MWK	Malawi	Africa/Blantyre
+MX	MXN	Mexico	America/Mexico_City America/Cancun America/Merida America/Monterrey America/Matamoros America/Chihuahua America/Ciudad_Juarez America/Ojinaga America/Mazatlan America/Bahia_Banderas America/Hermosillo America/Tijuana America/Ensenada America/Santa_Isabel Mexico/BajaNorte Mexico/BajaSur Mexico/General
+MY	MYR	Malaysia	Asia/Kuala_Lumpur Asia/Kuching
+MZ	MZN	Mozambique	Africa/Maputo
+NA	NAD	Namibia	Africa/Windhoek
+NC	XPF	New Caledonia	Pacific/Noumea
+NE	XOF	Niger	Africa/Niamey
+NF	AUD	Norfolk Island	Pacific/Norfolk
+NG	NGN	Nigeria	Africa/Lagos
+NI	NIO	Nicaragua	America/Managua
+NL	EUR	Netherlands	Europe/Amsterdam
+NO	NOK	Norway	Europe/Oslo Atlantic/Jan_Mayen
+NP	NPR	Nepal	Asia/Kathmandu Asia/Katmandu
+NR	AUD	Nauru	Pacific/Nauru
+NU	NZD	Niue	Pacific/Niue
+NZ	NZD	New Zealand	Pacific/Auckland Pacific/Chatham NZ NZ-CHAT
+OM	OMR	Oman	Asia/Muscat
+PA	PAB	Panama	America/Panama
+PE	PEN	Peru	America/Lima
+PF	XPF	French Polynesia	Pacific/Tahiti Pacific/Marquesas Pacific/Gambier
+PG	PGK	Papua New Guinea	Pacific/Port_Moresby Pacific/Bougainville
+PH	PHP	Philippines	Asia/Manila
+PK	PKR	Pakistan	Asia/Karachi
+PL	PLN	Poland	Europe/Warsaw Poland
+PM	EUR	St Pierre & Miquelon	America/Miquelon
+PN	NZD	Pitcairn	Pacific/Pitcairn
+PR	USD	Puerto Rico	America/Puerto_Rico
+PS	ILS	Palestine	Asia/Gaza Asia/Hebron
+PT	EUR	Portugal	Europe/Lisbon Atlantic/Madeira Atlantic/Azores Portugal
+PW	USD	Palau	Pacific/Palau
+PY	PYG	Paraguay	America/Asuncion
+QA	QAR	Qatar	Asia/Qatar
+RE	EUR	Réunion	Indian/Reunion
+RO	RON	Romania	Europe/Bucharest
+RS	RSD	Serbia	Europe/Belgrade
+RU	RUB	Russia	Europe/Kaliningrad Europe/Moscow Europe/Kirov Europe/Volgograd Europe/Astrakhan Europe/Saratov Europe/Ulyanovsk Europe/Samara Asia/Yekaterinburg Asia/Omsk Asia/Novosibirsk Asia/Barnaul Asia/Tomsk Asia/Novokuznetsk Asia/Krasnoyarsk Asia/Irkutsk Asia/Chita Asia/Yakutsk Asia/Khandyga Asia/Vladivostok Asia/Ust-Nera Asia/Magadan Asia/Sakhalin Asia/Srednekolymsk Asia/Kamchatka Asia/Anadyr W-SU
+RW	RWF	Rwanda	Africa/Kigali
+SA	SAR	Saudi Arabia	Asia/Riyadh
+SB	SBD	Solomon Islands	Pacific/Guadalcanal
+SC	SCR	Seychelles	Indian/Mahe
+SD	SDG	Sudan	Africa/Khartoum
+SE	SEK	Sweden	Europe/Stockholm
+SG	SGD	Singapore	Asia/Singapore Singapore
+SH	SHP	St Helena	Atlantic/St_Helena
+SI	EUR	Slovenia	Europe/Ljubljana
+SJ	NOK	Svalbard & Jan Mayen	Arctic/Longyearbyen
+SK	EUR	Slovakia	Europe/Bratislava
+SL	SLE	Sierra Leone	Africa/Freetown
+SM	EUR	San Marino	Europe/San_Marino
+SN	XOF	Senegal	Africa/Dakar
+SO	SOS	Somalia	Africa/Mogadishu
+SR	SRD	Suriname	America/Paramaribo
+SS	SSP	South Sudan	Africa/Juba
+ST	STN	Sao Tome & Principe	Africa/Sao_Tome
+SV	USD	El Salvador	America/El_Salvador
+SX	XCG	St Maarten (Dutch)	America/Lower_Princes
+SY	SYP	Syria	Asia/Damascus
+SZ	SZL	Eswatini (Swaziland)	Africa/Mbabane
+TC	USD	Turks & Caicos Is	America/Grand_Turk
+TD	XAF	Chad	Africa/Ndjamena
+TF	EUR	French S. Terr.	Indian/Kerguelen
+TG	XOF	Togo	Africa/Lome
+TH	THB	Thailand	Asia/Bangkok
+TJ	TJS	Tajikistan	Asia/Dushanbe
+TK	NZD	Tokelau	Pacific/Fakaofo
+TL	USD	East Timor	Asia/Dili
+TM	TMT	Turkmenistan	Asia/Ashgabat Asia/Ashkhabad
+TN	TND	Tunisia	Africa/Tunis
+TO	TOP	Tonga	Pacific/Tongatapu
+TR	TRY	Turkey	Europe/Istanbul Asia/Istanbul Turkey
+TT	TTD	Trinidad & Tobago	America/Port_of_Spain
+TV	AUD	Tuvalu	Pacific/Funafuti
+TW	TWD	Taiwan	Asia/Taipei ROC
+TZ	TZS	Tanzania	Africa/Dar_es_Salaam
+UA	UAH	Ukraine	Europe/Simferopol Europe/Kyiv Europe/Kiev Europe/Uzhgorod Europe/Zaporozhye
+UG	UGX	Uganda	Africa/Kampala
+UM	USD	US minor outlying islands	Pacific/Midway Pacific/Wake
+US	USD	United States	America/New_York America/Detroit America/Kentucky/Louisville America/Kentucky/Monticello America/Indiana/Indianapolis America/Indiana/Vincennes America/Indiana/Winamac America/Indiana/Marengo America/Indiana/Petersburg America/Indiana/Vevay America/Chicago America/Indiana/Tell_City America/Indiana/Knox America/Menominee America/North_Dakota/Center America/North_Dakota/New_Salem America/North_Dakota/Beulah America/Denver America/Boise America/Phoenix America/Los_Angeles America/Anchorage America/Juneau America/Sitka America/Metlakatla America/Yakutat America/Nome America/Adak Pacific/Honolulu America/Atka America/Fort_Wayne America/Indianapolis America/Knox_IN America/Louisville America/Shiprock Navajo Pacific/Johnston US/Alaska US/Aleutian US/Arizona US/Central US/East-Indiana US/Eastern US/Hawaii US/Indiana-Starke US/Michigan US/Mountain US/Pacific
+UY	UYU	Uruguay	America/Montevideo
+UZ	UZS	Uzbekistan	Asia/Samarkand Asia/Tashkent
+VA	EUR	Vatican City	Europe/Vatican
+VC	XCD	St Vincent	America/St_Vincent
+VE	VES	Venezuela	America/Caracas
+VG	USD	Virgin Islands (UK)	America/Tortola
+VI	USD	Virgin Islands (US)	America/St_Thomas America/Virgin
+VN	VND	Vietnam	Asia/Ho_Chi_Minh Asia/Saigon
+VU	VUV	Vanuatu	Pacific/Efate
+WF	XPF	Wallis & Futuna	Pacific/Wallis
+WS	WST	Samoa (western)	Pacific/Apia
+YE	YER	Yemen	Asia/Aden
+YT	EUR	Mayotte	Indian/Mayotte
+ZA	ZAR	South Africa	Africa/Johannesburg
+ZM	ZMW	Zambia	Africa/Lusaka
+ZW	ZWG	Zimbabwe	Africa/Harare

@@ -480,7 +480,7 @@ class Live(Base):
     def test_what_it_refuses(self):
         self.H("live", "out", self.out)
         kit = next(i for i, k in self.sent().items() if k.get("who") == "odd-lie")
-        for c, w in ((dict(self.card("He is too old for nights, I think")), "mentions age"), (dict(self.card(), call="maybe"), "yes or no"), ({"who": "odd-lie"}, "incomplete"), (dict(self.card(), ratings=[]), "incomplete")):
+        for c, w in ((dict(self.card("He is too old for nights, I think")), "isn't about doing the job"), (dict(self.card(), call="maybe"), "yes or a no"), ({"who": "odd-lie"}, "isn't finished"), (dict(self.card(), ratings=[]), "isn't finished")):
             before = self.all_logs()
             self.assertRegex(self.H("live", "in", self.docs("c.txt", {"u_1": {kit: c}}), "--trust", "u_1"), w)
             self.assertEqual(before, self.all_logs())

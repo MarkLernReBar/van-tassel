@@ -7,7 +7,10 @@ from xml.etree import ElementTree
 import systems
 
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-BIG = 600 * 1024 * 1024
+BIG = 200 * 1024 * 1024
+MOST = 3_000_000  # cells and marks. A small file can unpack into billions
+WHY = systems.WHY
+TOO_BIG = "that file is too big to read here. Split it, or save only the sheet you need as CSV"
 
 
 def key(s):
@@ -31,12 +34,43 @@ def _xlsx(path, sheet, Err):
         raise Err("that Excel file is damaged; open it and save it again")
     with z:
         if sum(i.file_size for i in z.infolist()) > BIG:
-            raise Err("that Excel file is too big to read here; save each sheet as CSV")
+            raise Err(TOO_BIG)
         have = set(z.namelist())
 
         def xml(n):
+            if n in have and z.getinfo(n).file_size > BIG // 20:
+                raise Err(TOO_BIG)
             try:
-                return ElementTree.fromstring(z.read(n)) if n in have else None
+                raw = z.read(n) if n in have else None
+                if raw and b"<!DOCTYPE" in raw:
+                    raise Err("that Excel file holds something it shouldn't; save it again as CSV")
+                return ElementTree.fromstring(raw) if n in have else None
+            except (ElementTree.ParseError, zipfile.BadZipFile, RuntimeError) as x:
+                raise Err("can't read that Excel file (%s). If it has a password, remove it first" % x)
+
+        def each(n, tag):
+            """One row at a time, so that a big sheet doesn't have to fit in memory."""
+            if n not in have:
+                return
+            left, up = MOST, []
+            try:
+                with z.open(n) as f:
+                    if b"<!DOCTYPE" in f.read(1 << 16):
+                        raise Err("that Excel file holds something it shouldn't; save it again as CSV")
+                with z.open(n) as f:
+                    for what, e in ElementTree.iterparse(f, ("start", "end")):
+                        if what == "start":
+                            up.append(e)
+                            left -= 1
+                            if left < 0:
+                                raise Err(TOO_BIG)
+                            continue
+                        up.pop()
+                        if e.tag == tag:
+                            yield e
+                            e.clear()
+                            if up:
+                                up[-1].clear()
             except (ElementTree.ParseError, zipfile.BadZipFile, RuntimeError) as x:
                 raise Err("can't read that Excel file (%s). If it has a password, remove it first" % x)
         book = xml("xl/workbook.xml")
@@ -55,8 +89,7 @@ def _xlsx(path, sheet, Err):
         base = datetime(1904, 1, 1) if pr is not None and pr.get("date1904") in ("1", "true") else datetime(1899, 12, 30)
         # a rich-text cell is several runs; the phonetic guides beside Japanese names are not part of the text
         text = lambda e: "".join(t.text or "" for r in ([e] + list(e.findall(NS + "r"))) for t in r.findall(NS + "t"))
-        ss = xml("xl/sharedStrings.xml")
-        shared = [text(e) for e in ss.findall(NS + "si")] if ss is not None else []
+        shared = [text(e) for e in each("xl/sharedStrings.xml", NS + "si")]
         st, isdate = xml("xl/styles.xml"), []
         if st is not None:
             fm = {int(f.get("numFmtId")): f.get("formatCode", "") for f in st.iter(NS + "numFmt")}
@@ -64,8 +97,8 @@ def _xlsx(path, sheet, Err):
                 n = int(x.get("numFmtId", 0))
                 code = re.sub(r'"[^"]*"|\\.|\[[^\]]*\]', "", fm.get(n, ""))
                 isdate.append(14 <= n <= 17 or n == 22 or 27 <= n <= 36 or 50 <= n <= 58 or bool(re.search(r"[yd]", code, re.I)))
-        root, rows = xml(pick[0]), []
-        for r in root.iter(NS + "row") if root is not None else []:
+        rows, cells = [], 0
+        for r in each(pick[0], NS + "row"):
             row = []
             for c in r.findall(NS + "c"):
                 i = _col(c.get("r"))
@@ -96,6 +129,9 @@ def _xlsx(path, sheet, Err):
                         pass
                 row[i] = v or ""
             rows.append(row)
+            cells += len(row) + 1
+            if cells > MOST or len(rows) > 200_000:
+                raise Err(TOO_BIG)
         return rows, [n for n, _ in names]
 
 
@@ -113,7 +149,9 @@ def _text(raw):
 def read_table(path, sheet, Err):
     """(columns, rows as dicts with their line number, sheet names)"""
     with open(path, "rb") as f:
-        raw = f.read()
+        raw = f.read(BIG // 2 + 1)
+    if len(raw) > BIG // 2:
+        raise Err(TOO_BIG)
     sheets, grid = [], None
     if raw[:4] == b"PK\x03\x04":
         try:
@@ -133,7 +171,8 @@ def read_table(path, sheet, Err):
                 if known is not None:
                     x = known
                 if isinstance(x, dict):
-                    x = next((v for v in x.values() if isinstance(v, list)), [x])
+                    L = [v for v in x.values() if isinstance(v, list)]
+                    x = next((v for v in L if any(isinstance(r, dict) for r in v)), [] if L and not any(L) else [x])
                 flat = lambda v: ";".join(map(flat, v)) if isinstance(v, list) else json.dumps(v) if isinstance(v, dict) else "" if v is None else ("yes" if v else "no") if isinstance(v, bool) else str(v)
                 # what a nested part calls a thing never replaces what the person is called
                 x = [{**{q: w for k, v in r.items() if isinstance(v, dict) for q, w in v.items()}, **{k: v for k, v in r.items() if not isinstance(v, dict)}} for r in x if isinstance(r, dict)]

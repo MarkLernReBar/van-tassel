@@ -1,8 +1,8 @@
 {
   "name": "van-tassel",
   "displayName": "Van Tassel",
-  "version": "0.5.0",
-  "description": "Hiring that lives in Claude. Jobs, a careers page, applications read against what the job needs, interview kits, scorecards and offers, with no seats and no hiring-software bill. It finds the evidence. You decide.",
+  "version": "0.6.0",
+  "description": "Hiring that lives in Claude. Jobs, a careers page, an inbox sorted into applications and read against what the job needs, interview times and kits, work samples, scorecards and offers, in a folder of text files. It finds the evidence and never scores, ranks or rejects. You decide.",
   "author": {
     "name": "Mark Lerner"
   },
