@@ -17,6 +17,7 @@ It needs Claude artifacts with a database: tools named like `publish_files`, `de
 1. The user's address for it is in `<hiring>/page.json` as `{"slug": "...", "url": "..."}` if there is one already. Never make a second.
 2. Copy `${CLAUDE_PLUGIN_ROOT}/app/index.html` and `${CLAUDE_PLUGIN_ROOT}/scripts/look.css` into a working folder and publish both, as `index.html` and `look.css`, titled "Interview scorecards". No candidate is in those files.
 3. `H live rules` prints what the page may use. Declare exactly that: its rules are what stops one interviewer opening another's scorecard.
+   `sample` is what sorts an interviewer's own words under each must, using Claude, when they press Sort my words. `dictation` is the Talk button. Tell the user both; either can be left unused.
 4. Save `page.json`, then send the interviews out (below).
 5. The user shares it from the page's Share menu, with the interviewers by name, as **Contributors**. Viewers see nothing. **Editors can open every scorecard**, so make nobody an Editor. Never share it by public link: it names candidates. You can't share it for them.
 

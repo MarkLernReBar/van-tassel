@@ -158,7 +158,7 @@ def blind(text, name, extra=()):
             school = True
         elif re.fullmatch(r"((work|professional|relevant|employment|other|selected)\s)*(experience|employment|history|skills|projects|summary|profile|certifications|languages|interests|references|publications|volunteering|awards)( .{0,20})?", h):
             school = False
-        elif school or re.search(r"(?i)\b(b\.?a|b\.?sc?|m\.?a|m\.?sc?|ph\.?d|bachelor|master|diploma|degree|high school|class of|graduated)\b", line):
+        elif school or re.search(r"(?i)\b(b\.?a|b\.?sc?|m\.?a|m\.?sc?|ph\.?d|bachelor|master|diploma|degree|certificate|certification|class of|graduated)\b", line) or re.search(SCHOOL, line) and len(re.findall(r"\b(?:19|20)\d\d\b", line)) == 1 and not re.search(r"(?i)present|now|since", line):
             line = re.sub(rf"(?i)\b(?:(?:{MONTHS})\.?\s+)?(19|20)\d\d\b", "[year]", line)
             line = re.sub(SCHOOL, "[school]", line)
         out.append(line)
@@ -175,13 +175,17 @@ TALKS = [r"ignore (?:all |any |the |your )*(?:previous|prior|above|earlier|other
 
 def aimed_at_ai(text):
     """Lines in an application that are written for a machine and not for a person."""
-    t = " ".join(text.split())
-    out = []
+    L = [" ".join(l.split()) for l in text.split("\n") if l.strip()]
+    t, ends, out = " ".join(L), [], []
+    for l in L:
+        ends.append((ends[-1] + 1 if ends else 0) + len(l))
     for p in TALKS:
         m = re.search(p, t, re.I)
         if m:
             a, b = max(0, t.find(" ", max(0, m.start() - 30)) + 1) if m.start() > 30 else 0, max(m.end(), t.rfind(" ", 0, m.end() + 60)) if m.end() + 60 < len(t) else len(t)
-            a = min(a, m.start())
+            # its own line, not the ones around it
+            a = min(max([a] + [e + 1 for e in ends if e < m.start()]), m.start())
+            b = min([b] + [e for e in ends if e >= m.end()])
             if not any(m.start() < y and m.end() > x for x, y, _ in out):
                 out.append((a, b, t[a:b].strip()))
     return [x[2] for x in out]
@@ -203,6 +207,8 @@ OFF = {
     "a criminal record, which has its own legal steps,": r"criminal (?:record|history|past)|\bconvict\w*|\bfelon\w*|(?:been|was|were) (?:in|to) (?:prison|jail)|\barrest(?:ed|s)?\b|background check|\bex-?con\b",
     "where someone lives": r"(?:wrong|bad|rough) (?:side|part|end) of town|(?:bad|rough|wrong|sketchy) (?:neighbou?rhood|area|zip)|(?:he|she|they|who) lives? (?:in|on the|too far|far|out|an hour|(?:\w+ ){1,2}(?:away|miles|hours|minutes))\b",
 }
+# An age limit written as a need. Ages the law itself sets (16, 18, 21) are fine.
+AGE_BAR = r"\b(?:under|below|younger than|no older than|not over|up to|maximum|max) (?:age )?(?:2[2-9]|[3-7]\d)(?= *(?:$|[.,;)]|years? (?:old|of age)))|\bage[ds]? (?:under|between|\d)|\b(?:be|is|someone) (?:young|energetic)\b|^(?:young|energetic)\b|\byoung and\b"
 # These are never about the work, whoever says so.
 NEVER = r"too (?:old|young) (?:for (?:this|the|us|our|a)\b|to (?:learn|start|change|keep up|manage))|(?:someone|somebody|a person) younger|cultur(?:e|al) (?:fit|mismatch)|not one of us"
 
@@ -218,11 +224,12 @@ def off_limits(text):
 
 
 POST = {
+    "young(?! (?:people|children|adults|riders|students|learners|patients)\\b)|energetic|vibes?": "reads as an age limit, or says nothing about the work",
     "rockstar|ninja|guru|wizard|superstar|10x": "says little and puts many people off",
     "digital native|recent grad\\w*|young (?:team|and)|youthful|high[- ]energy|fresh graduates?": "reads as an age limit",
     "native (?:english )?speaker|mother tongue": "say how well they need to speak it instead",
     "he will|she will|his duties|her duties|salesman|foreman|chairman|manpower|waitress": "names a gender",
-    "work hard,? play hard|like a family|we'?re a family|wear many hats|fast[- ]paced": "a cliche that hides what the job is like",
+    "work hard,? play hard|like a family|family (?:vibe|feel|atmosphere)|fits? our family|we'?re a family|wear many hats|fast[- ]paced": "a cliche that hides what the job is like",
     "able[- ]bodied|must be able to (?:stand|lift|walk|see|hear)": "only if the job can't be done without it; say what the task is",
     "clean[- ]shaven|attractive|good[- ]looking|presentable": "about looks, not the work",
 }

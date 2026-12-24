@@ -29,6 +29,8 @@ A no rests on a must, on something they did or didn't show for it, and on someon
 Then draft the message. Two to four sentences, in the user's voice: the answer in the first, thanks for something specific, no false hope. Someone who was interviewed gets a reason or a call; someone who only applied gets a short, kind no. Don't put in writing how they compare with others.
 Show the drafts. With a mail connector, save them as drafts, or send only after a clear yes to those messages and those people. Once sent: `H told walter`. Not before.
 
+Someone who withdrew gets a short thank you: `H close dele --as withdrew`, and once it is sent, `H note dele "..." --kind sent`.
+
 Someone good, wrong job? `H note walter "Strong on day work; think of him for the regional desk"`, and ask them before keeping them longer than usual.
 
 ## Offer

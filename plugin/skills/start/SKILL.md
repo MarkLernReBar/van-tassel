@@ -22,10 +22,11 @@ Get from nothing to one open job with its applicants in it. Ask as little as you
 4. **People who already applied.**
    - *An export from another system, or a spreadsheet:* `H import file.csv` shows how it read the file and saves nothing. Show the user what it would do, then run it again with `--save`. Greenhouse's essential candidate report comes by email as a spreadsheet, at most 1,000 applications each, without resumes, notes or scorecards. If it is an old .xls, save it as .xlsx or CSV first. Tell them to download the resumes and anything they must keep before they cancel.
    - *A connector for one of those systems:* save the candidates as JSON exactly as it gives them, every page, and import that file the same way. From Greenhouse take the candidates list, not applications; from Ashby, applications. Lever explains its codes in separate lists, so put them together: `{"opportunities": [...], "archive_reasons": [...], "stages": [...], "postings": [...]}`.
+   - A job it hadn't seen is made too, paused and without musts. Fill that one in with `H job job.json --id <its id>`; don't add it again. If the export is all the user has given you, do this step before step 3.
    - Nobody brought over counts as read here. Turning one down needs `--read-by`, the person who read them in the old system.
    - Importing the same file twice adds nobody twice.
    - *An inbox:* if a mail connector is there, follow "From an inbox" in the candidates skill.
-5. **Show it.** `H today`, then `H view hiring.html` and share the page as something only they can open. Lead with who has been waiting longest.
+5. **Show it.** `H today`, then `H view <the hiring folder>/hiring.html` and share the page as something only they can open. Lead with who has been waiting longest.
 
 Two people can work in the folder at once, and on a shared drive each has their own log. `today` prints a CHECK if a save was cut short by a crash (that one save didn't happen: do it again), or if one person was filed on two computers.
 
